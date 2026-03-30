@@ -1,0 +1,3305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parallel Prefix Sums — CLO-2</title>
+  <style>
+/* ════════════════════════════════════════════════════════════
+   VARIABLES & RESET
+════════════════════════════════════════════════════════════════ */
+:root {
+  --bg:          #0d1117;
+  --surface:     #161b22;
+  --surface2:    #1c2333;
+  --border:      #30363d;
+  --border-soft: #21262d;
+
+  --blue:        #58a6ff;
+  --blue-dim:    #1a2e40;
+  --green:       #3fb950;
+  --green-dim:   #1f3a1f;
+  --purple:      #d2a8ff;
+  --purple-dim:  #2d1b69;
+  --orange:      #ffa657;
+  --orange-dim:  #2e2416;
+  --red:         #ff7b72;
+
+  --text:        #e6edf3;
+  --text2:       #8b949e;
+  --text3:       #484f58;
+
+  --highlight:   rgba(56,139,253,0.15);
+  --active-line: rgba(56,139,253,0.25);
+  --font-mono:   'Courier New', Courier, monospace;
+  --radius:      8px;
+  --radius-lg:   12px;
+  --shadow:      0 4px 24px rgba(0,0,0,.55);
+  --shadow-sm:   0 2px 8px rgba(0,0,0,.4);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SITE HEADER
+════════════════════════════════════════════════════════════════ */
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+}
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 52px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+.site-header__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.2px;
+  flex: 1;
+}
+.site-header__right { color: var(--text2); font-size: 12px; }
+.site-header__ref {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+/* Badges */
+.badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 20px;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+.badge--course { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+.badge--clo    { background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple); }
+.badge--part   { background: var(--blue); color: #0d1117; }
+
+/* ════════════════════════════════════════════════════════════
+   PART SELECTOR
+════════════════════════════════════════════════════════════════ */
+.part-selector {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.part-selector__inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.part-selector__label {
+  font-size: 11px;
+  color: var(--text2);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+.part-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface2);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+}
+.part-tab:hover:not(.part-tab--disabled) {
+  border-color: var(--blue);
+}
+.part-tab--active {
+  border-color: var(--blue);
+  background: var(--blue-dim);
+}
+.part-tab--disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.part-tab__num {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--text2);
+}
+.part-tab--active .part-tab__num { color: var(--blue); }
+.part-tab__name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+.part-tab__clo {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text2);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.part-tab--active .part-tab__clo {
+  background: var(--purple-dim);
+  color: var(--purple);
+  border-color: var(--purple);
+}
+
+/* ════════════════════════════════════════════════════════════
+   COLLAPSIBLE LECTURE
+════════════════════════════════════════════════════════════════ */
+.lecture-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: var(--surface2);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  padding: 9px 24px;
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.lecture-toggle:hover { background: var(--surface); color: var(--text); }
+.lecture-body {
+  overflow: hidden;
+  transition: max-height 0.4s ease, opacity 0.3s ease;
+  opacity: 1;
+}
+
+/* ════════════════════════════════════════════════════════════
+   LECTURE SECTION
+════════════════════════════════════════════════════════════════ */
+.lecture {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px 40px;
+}
+
+/* ── Lecture Tabs ── */
+.lecture__tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 32px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lecture__tabs::-webkit-scrollbar { display: none; }
+
+.ltab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.ltab:hover { color: var(--text); }
+.ltab--active { color: var(--blue); border-bottom-color: var(--blue); }
+
+/* ── Section Visibility ── */
+.lecture__section { }
+.hidden { display: none; }
+
+/* ── Typography ── */
+.lecture__h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.lecture__h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 24px 0 10px;
+}
+.lecture__p {
+  color: var(--text);
+  line-height: 1.8;
+  margin-bottom: 16px;
+}
+.lecture__p strong { color: var(--blue); font-weight: 700; }
+.lecture__p em { color: var(--blue); font-style: normal; }
+/* Blue bold globally in all educational content areas */
+.step-item strong,
+.highlight-box strong,
+.formula-block__expr strong,
+.edu-text strong,
+.concept-box strong { color: var(--blue); font-weight: 700; }
+.lecture__p code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--orange);
+}
+
+/* ── Info Cards ── */
+.card-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.info-card {
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+.info-card--blue   { background: var(--blue-dim);   border-color: var(--blue); }
+.info-card--green  { background: var(--green-dim);  border-color: var(--green); }
+.info-card--purple { background: var(--purple-dim); border-color: var(--purple); }
+.info-card--orange { background: var(--orange-dim); border-color: var(--orange); }
+.info-card__icon  { font-size: 22px; margin-bottom: 6px; }
+.info-card__title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text); margin-bottom: 6px; }
+.info-card__val   { font-size: 16px; font-weight: 700; color: var(--text); font-family: var(--font-mono); }
+.info-card--blue   .info-card__val { color: var(--blue); }
+.info-card--green  .info-card__val { color: var(--green); }
+.info-card--purple .info-card__val { color: var(--purple); }
+.info-card--orange .info-card__val { color: var(--orange); }
+.info-card__note  { font-size: 10px; color: var(--text); margin-top: 4px; opacity: 0.75; }
+
+/* ── Highlight Boxes ── */
+.highlight-box {
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin: 20px 0;
+  font-size: 13px;
+  line-height: 1.7;
+  position: relative;
+  padding-left: 52px;
+}
+.highlight-box--blue   { background: var(--blue-dim);   border: 1px solid var(--blue);   color: var(--text); }
+.highlight-box--green  { background: var(--green-dim);  border: 1px solid var(--green);  color: var(--text); }
+.highlight-box--orange { background: var(--orange-dim); border: 1px solid var(--orange); color: var(--text); }
+.highlight-box__label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 6px;
+}
+.highlight-box--blue   .highlight-box__label { color: var(--blue); }
+.highlight-box--green  .highlight-box__label { color: var(--green); }
+.highlight-box--orange .highlight-box__label { color: var(--orange); }
+
+/* ── Formula Blocks ── */
+.formula-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+.formula-block--large { padding: 18px 22px; }
+.formula-block__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--blue);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.formula-block__expr {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text);
+}
+.formula-block__note { color: var(--text2); font-size: 12px; display: block; margin-top: 6px; }
+
+/* ── Table Explainer ── */
+.table-explainer { margin: 20px 0; }
+.table-explainer__title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text2);
+  margin-bottom: 10px;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.data-table th {
+  background: var(--surface);
+  color: var(--text2);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+.data-table td {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  text-align: center;
+  color: var(--text);
+}
+.data-table tr:nth-child(even) td { background: var(--surface); }
+
+/* ── Three Tables Block ── */
+.three-tables {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+.three-tables__item {
+  border-radius: var(--radius);
+  padding: 16px;
+  border: 1px solid var(--border);
+}
+.three-tables__item--blue   { background: var(--blue-dim);   border-color: var(--blue); }
+.three-tables__item--green  { background: var(--green-dim);  border-color: var(--green); }
+.three-tables__item--purple { background: var(--purple-dim); border-color: var(--purple); }
+.three-tables__name {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.three-tables__item--blue   .three-tables__name { color: var(--blue); }
+.three-tables__item--green  .three-tables__name { color: var(--green); }
+.three-tables__item--purple .three-tables__name { color: var(--purple); }
+.three-tables__desc { font-size: 12px; color: var(--text); line-height: 1.6; }
+
+/* ── Worked Example ── */
+.worked-setup {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 24px;
+}
+.worked-setup__block { }
+.worked-setup__title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text2);
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.worked-setup__row { display: flex; gap: 10px; flex-wrap: wrap; }
+.wkey {
+  background: var(--blue-dim);
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+}
+.wval {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--orange);
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.wval--dim { color: var(--text2); }
+
+.step-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.step-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 12px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.9;
+}
+.step-val { color: var(--orange); font-weight: 700; }
+.step-val--opt { color: var(--green); font-weight: 700; font-size: 14px; }
+
+/* ── Pseudocode (lecture) ── */
+.pseudo-full {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  margin-bottom: 24px;
+}
+.pseudo-full__header {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.pseudo-full__body { padding: 8px 0; }
+.pline {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  padding: 4px 16px 4px 0;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-radius: 4px;
+}
+.pline:hover { background: var(--highlight); }
+.pline:hover .ptip { display: block; }
+.pline--blank { height: 8px; }
+.pln {
+  color: var(--text3);
+  text-align: right;
+  padding-right: 12px;
+  user-select: none;
+  font-size: 11px;
+  line-height: 22px;
+}
+.pcode { color: var(--text); white-space: pre; line-height: 22px; }
+.pkw  { color: var(--purple); }
+.pcm  { color: var(--text3); }
+.ptip {
+  display: none;
+  position: absolute;
+  left: 32px;
+  top: calc(100% + 2px);
+  z-index: 200;
+  background: var(--surface);
+  border: 1px solid var(--blue);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  font-size: 12px;
+  color: var(--text);
+  width: calc(100% - 32px);
+  max-width: 600px;
+  white-space: normal;
+  line-height: 1.6;
+  pointer-events: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+.ptip::before {
+  content: '▸ ';
+  color: var(--blue);
+  font-weight: 700;
+}
+
+/* ── Complexity Grid ── */
+.complexity-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+.complexity-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+}
+.complexity-item--total {
+  background: var(--blue-dim);
+  border-color: var(--blue);
+}
+.complexity-item__label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.complexity-item__val   { font-size: 18px; font-weight: 700; font-family: var(--font-mono); color: var(--text); }
+.complexity-item--total .complexity-item__val { color: var(--blue); }
+.complexity-item__note  { font-size: 10px; color: var(--text2); margin-top: 4px; }
+
+/* ── Strategy Comparison Table ── */
+.strategy-table-wrap {
+  overflow-x: auto;
+  margin: 16px 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.strategy-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.strategy-table th,
+.strategy-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  text-align: left;
+  color: var(--text);
+}
+.strategy-table th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  background: var(--surface2);
+  border-bottom: 2px solid var(--border);
+}
+.strategy-table tbody tr:last-child td { border-bottom: none; }
+.strategy-table tbody tr:hover td { background: var(--highlight); }
+.strategy-table td strong { color: var(--blue); }
+.strategy-table td em { color: var(--text2); font-style: italic; }
+
+.strategy-table__label {
+  font-weight: 700;
+  color: var(--text2);
+  font-size: 12px;
+  white-space: nowrap;
+  background: var(--surface);
+  width: 160px;
+}
+/* Column header accent colors */
+.sth--bal   { color: var(--orange); border-bottom-color: var(--orange) !important; }
+.sth--greed { color: var(--purple); border-bottom-color: var(--purple) !important; }
+.sth--opt   { color: var(--green);  border-bottom-color: var(--green)  !important; }
+
+/* Yes / No / Partial tags */
+.stag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.stag--yes     { background: var(--green-dim);  color: var(--green);  border: 1px solid var(--green); }
+.stag--no      { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange); }
+.stag--partial { background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple); }
+.reconstruction-trace {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+}
+.rtrace-step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.rtrace-step--left  { border-left: 3px solid var(--green); }
+.rtrace-step--right { border-left: 3px solid var(--purple); }
+.rtrace-call {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.rtrace-step--left  .rtrace-call { color: var(--green); }
+.rtrace-step--right .rtrace-call { color: var(--purple); }
+.rtrace-body {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.rtrace-line {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.7;
+}
+.rtrace-line strong { color: var(--blue); }
+.rtrace-key  { color: var(--blue);   font-weight: 700; }
+.rtrace-null { color: var(--orange); font-style: italic; }
+.rtrace-result {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--green);
+  font-weight: 700;
+}
+.rtrace-result strong { color: var(--green); }
+.rtrace-children {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-left: 28px;
+}
+
+/* ── Tree Diagram ── */
+.tree-diagram-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin: 16px 0;
+}
+.tree-diagram-svg {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  margin: 24px auto 0;
+}
+
+/* Cost breakdown table */
+.tree-cost-breakdown {
+  border-top: 1px solid var(--border);
+  padding: 18px 24px 20px;
+  background: var(--surface2);
+}
+.tcb-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text2);
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.tcb-formula { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.tcb-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.tcb-lhs  { color: var(--blue); font-weight: 700; min-width: 60px; }
+.tcb-eq   { color: var(--text2); }
+.tcb-rhs  { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.tcb-op   { color: var(--text2); }
+.tcb-term { padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+.tcb-term--root  { background: var(--blue-dim);   color: var(--blue);   border: 1px solid var(--blue); }
+.tcb-term--leaf  { background: var(--green-dim);  color: var(--green);  border: 1px solid var(--green); }
+.tcb-term--dummy { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange); }
+.tcb-result {
+  color: var(--green);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 2px 10px;
+  background: var(--green-dim);
+  border: 1px solid var(--green);
+  border-radius: 6px;
+}
+.tcb-legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.tcb-legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); }
+.tcb-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.tcb-dot--root  { background: var(--blue);   }
+.tcb-dot--leaf  { background: var(--green);  }
+.tcb-dot--dummy { background: var(--orange); }
+
+@media (max-width: 700px) {
+  .rtrace-children { grid-template-columns: 1fr; }
+}
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--surface2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 0;
+  text-align: center;
+  justify-content: center;
+}
+.section-divider__label {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text2);
+}
+
+/* ════════════════════════════════════════════════════════════
+   TOOL HEADER
+════════════════════════════════════════════════════════════════ */
+.tool-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.tool-header__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.tool-header__sub {
+  font-size: 12px;
+  color: var(--text2);
+}
+
+/* ════════════════════════════════════════════════════════════
+   TOOL LAYOUT (two-column interactive)
+════════════════════════════════════════════════════════════════ */
+.tool-layout {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  height: calc(100vh - 49px - 44px - 51px); /* full-ish height below header */
+  min-height: 600px;
+  overflow: hidden;
+}
+
+/* ════════════════════════════════════════════════════════════
+   LEFT PANEL
+════════════════════════════════════════════════════════════════ */
+.left-panel {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.panel-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--text2);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+/* Input */
+.input-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 9px; }
+.input-row label { font-size: 12px; color: var(--text2); }
+.input-row input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  width: 100%;
+  transition: border-color 0.2s;
+}
+.input-row input:focus { outline: none; border-color: var(--blue); }
+.input-note { font-size: 11px; color: var(--text3); }
+.input-error { color: var(--red); font-size: 11px; margin-top: 5px; display: none; }
+
+/* Presets */
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn-preset {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-preset:hover { border-color: var(--blue); color: var(--blue); }
+
+/* Speed */
+.speed-row { display: flex; align-items: center; gap: 10px; }
+.speed-row label { font-size: 11px; color: var(--text2); white-space: nowrap; }
+.speed-row input[type=range] { flex: 1; accent-color: var(--blue); cursor: pointer; }
+.speed-val { font-size: 12px; color: var(--blue); font-family: var(--font-mono); min-width: 30px; }
+
+/* Buttons */
+.controls { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn {
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn--primary   { background: var(--blue);    color: #0d1117; }
+.btn--secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn--danger    { background: #da3633;         color: #fff; }
+.btn--primary:not(:disabled):hover   { background: #79c0ff; }
+.btn--secondary:not(:disabled):hover { border-color: var(--blue); color: var(--blue); }
+.btn--danger:not(:disabled):hover    { background: #f85149; }
+
+/* Status */
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.status-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+.status--idle     { background: var(--surface2);  color: var(--text2);  border: 1px solid var(--border); }
+.status--ready    { background: var(--blue-dim);   color: var(--blue);   border: 1px solid var(--blue); }
+.status--playing  { background: var(--green-dim);  color: var(--green);  border: 1px solid var(--green);  animation: status-pulse 1.4s ease-in-out infinite; }
+.status--stepping { background: var(--blue-dim);   color: var(--blue);   border: 1px solid var(--blue); }
+.status--paused   { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange); }
+.status--done     { background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple); }
+
+@keyframes status-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(88,166,255,0.4); }
+  50%       { opacity: 0.85; box-shadow: 0 0 0 4px rgba(88,166,255,0); }
+}
+.step-counter { font-size: 12px; color: var(--text); font-family: var(--font-mono); }
+.status-hint {
+  font-size: 10px;
+  color: var(--text2);
+  margin-top: 5px;
+  padding: 0 2px;
+  font-style: italic;
+  min-height: 14px;
+  transition: color 0.2s;
+}
+
+/* Explanation */
+.explanation-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  min-height: 58px;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+.stat-label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-val   { font-size: 20px; font-weight: 700; font-family: var(--font-mono); }
+.stat-val--blue   { color: var(--blue); }
+.stat-val--green  { color: var(--green); }
+.stat-val--orange { color: var(--orange); }
+.stat-val--purple { color: var(--purple); }
+
+/* Pseudocode (interactive, left panel) */
+.pseudocode-block {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.pseudo-line-i {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+  position: relative;
+}
+.pseudo-line-i:hover { background: var(--highlight); }
+.pseudo-line-i.active {
+  background: var(--active-line) !important;
+  border-left: 3px solid var(--blue);
+  padding-left: 7px;
+}
+.pseudo-line-i .ilnum { color: var(--text3); min-width: 16px; user-select: none; font-size: 10px; padding-top: 1px; }
+.pseudo-line-i .ilcode { color: var(--text); white-space: pre; }
+.pseudo-line-i .iltip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 2px);
+  z-index: 300;
+  background: var(--surface2);
+  border: 1px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-size: 11px;
+  color: var(--text);
+  width: 100%;
+  min-width: 220px;
+  white-space: normal;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  line-height: 1.5;
+}
+.pseudo-line-i:hover .iltip { display: block; }
+/* Add a small arrow indicator */
+.pseudo-line-i .iltip::before {
+  content: '▸ ';
+  color: var(--blue);
+  font-size: 10px;
+}
+
+/* History */
+.history-wrap {
+  max-height: 180px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.history-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.history-table th {
+  background: var(--bg);
+  color: var(--text2);
+  padding: 4px 7px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  position: sticky; top: 0;
+}
+.history-table td { padding: 4px 7px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
+.history-table tr:hover td { background: var(--highlight); color: var(--text); cursor: pointer; }
+.history-table tr.hist-current td { background: var(--active-line); color: var(--text); }
+
+/* ════════════════════════════════════════════════════════════
+   RIGHT PANEL
+════════════════════════════════════════════════════════════════ */
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* Viz tabs */
+.viz-tab-bar {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 14px;
+}
+.viz-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.viz-tab:hover { color: var(--text); }
+.viz-tab--active { color: var(--blue); border-bottom-color: var(--blue); }
+
+/* Legend */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text2);
+}
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.ldot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.ldot--current   { background: #388bfd; }
+.ldot--filled    { background: var(--blue-dim); border: 1px solid var(--blue); }
+.ldot--candidate { background: var(--orange-dim); border: 1px solid var(--orange); }
+.ldot--optimal   { background: var(--green-dim); border: 1px solid var(--green); }
+
+/* Viz panes */
+.viz-pane { display: none; flex: 1; overflow: auto; padding: 16px; flex-direction: column; gap: 0; }
+.viz-pane--active { display: flex; flex-direction: column; gap: 0; }
+.viz-section-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text2);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.viz-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Live BST (top of DP Tables pane) */
+.live-bst-wrap {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: 240px;
+  margin-bottom: 4px;
+  overflow: visible;
+  transition: height 0.3s ease, min-height 0.3s ease;
+}
+.live-bst-svg {
+  display: block;
+  width: 100%;
+  min-height: 240px;
+}
+.live-bst-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text3);
+  font-size: 12px;
+  pointer-events: none;
+}
+.live-bst-placeholder.hidden { display: none; }
+
+/* Three tables side by side */
+.tables-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.table-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.table-col__label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  padding: 5px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-bottom: none;
+}
+.table-col .table-scroll {
+  border-radius: 0 0 var(--radius) var(--radius);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+}
+/* Make table cells smaller when 3-up */
+.tables-row .dp-tbl td,
+.tables-row .dp-tbl th { min-width: 38px; padding: 4px 6px; font-size: 11px; }
+
+/* DP Tables */
+.table-scroll { overflow-x: auto; margin-bottom: 4px; }
+.table-placeholder { color: var(--text3); font-size: 12px; padding: 18px 8px; }
+.dp-tbl { border-collapse: collapse; font-family: var(--font-mono); font-size: 12px; }
+.dp-tbl th {
+  background: var(--surface);
+  color: var(--text2);
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 11px;
+}
+.dp-tbl td {
+  border: 1px solid var(--border);
+  text-align: center;
+  padding: 5px 10px;
+  min-width: 54px;
+  transition: background 0.25s, color 0.25s;
+  font-size: 12px;
+}
+.dp-tbl td.empty     { color: var(--text3); }
+.dp-tbl td.hdr       { background: var(--surface); color: var(--text2); font-size: 11px; }
+.dp-tbl td.filled    { background: var(--blue-dim); color: var(--blue); }
+.dp-tbl td.current   { background: rgba(56,139,253,0.45); color: #fff; border-color: var(--blue); font-weight: 700; }
+.dp-tbl td.candidate { background: var(--orange-dim); color: var(--orange); }
+.dp-tbl td.optimal   { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+
+/* BST SVG */
+.bst-svg {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: block;
+}
+.bst-svg--small { margin-bottom: 0; }
+
+/* Comparison */
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.cmp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+  transition: border-color 0.3s;
+}
+.cmp-card.winner { border-color: var(--green); }
+.cmp-card__title  { font-size: 11px; color: var(--text); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; margin-bottom: 10px; }
+.cmp-card__cost   { font-size: 28px; font-weight: 700; font-family: var(--font-mono); }
+.cmp-card__cost--blue   { color: var(--blue); }
+.cmp-card__cost--orange { color: var(--orange); }
+.cmp-card__cost--purple { color: var(--purple); }
+.cmp-card__note   { font-size: 10px; color: var(--text2); margin-top: 5px; }
+.cmp-badge { display: inline-block; margin-top: 8px; font-size: 10px; font-weight: 700; color: var(--green); background: var(--green-dim); border-radius: 20px; padding: 2px 10px; border: 1px solid var(--green); }
+
+/* Cost bar chart */
+.cost-bar-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cost-bar-row { display: flex; align-items: center; gap: 10px; }
+.cost-bar-label { font-size: 11px; color: var(--text2); min-width: 80px; text-align: right; }
+.cost-bar-track { flex: 1; background: var(--surface2); border-radius: 4px; height: 22px; overflow: hidden; }
+.cost-bar { height: 100%; border-radius: 4px; transition: width 0.6s ease; min-width: 4px; }
+.cost-bar--opt   { background: var(--blue); }
+.cost-bar--bal   { background: var(--orange); }
+.cost-bar--greed { background: var(--purple); }
+.cost-bar-val { font-size: 12px; font-family: var(--font-mono); color: var(--text); min-width: 54px; }
+
+/* Catalan vs DP */
+.catalan-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.catalan-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-bottom: 14px; }
+.catalan-col { text-align: center; padding: 12px; border-radius: var(--radius); }
+.catalan-col--brute { background: var(--purple-dim); border: 1px solid var(--purple); }
+.catalan-col--dp    { background: var(--green-dim);  border: 1px solid var(--green); }
+.catalan-col--vs    { text-align: center; }
+.catalan-col__icon   { font-size: 20px; margin-bottom: 4px; }
+.catalan-col__label  { font-size: 11px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 2px; }
+.catalan-col__sub    { font-size: 10px; color: var(--text2); margin-bottom: 8px; }
+.catalan-col__formula{ font-family: var(--font-mono); font-size: 11px; color: var(--text2); margin-bottom: 8px; }
+.catalan-col__val    { font-size: 26px; font-weight: 700; font-family: var(--font-mono); color: var(--purple); }
+.catalan-col__val--green { color: var(--green); }
+.catalan-col__growth { font-size: 11px; color: var(--text2); margin-top: 4px; font-family: var(--font-mono); }
+.catalan-vs-label { font-size: 22px; font-weight: 700; color: var(--orange); margin-bottom: 6px; }
+.catalan-vs-arrow { font-size: 18px; color: var(--text2); margin-bottom: 6px; }
+.catalan-vs-note  { font-size: 11px; color: var(--text); line-height: 1.5; }
+.catalan-scale-row { border-top: 1px solid var(--border); padding-top: 10px; }
+.catalan-scale-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text2); margin-bottom: 8px; font-weight: 700; }
+.catalan-scale-items { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+.catalan-scale-item { background: var(--surface2); border-radius: 6px; padding: 8px 6px; text-align: center; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px; }
+.csi-n   { font-size: 11px; font-weight: 700; color: var(--blue); font-family: var(--font-mono); }
+.csi-cat { font-size: 10px; color: var(--purple); }
+.csi-dp  { font-size: 10px; color: var(--green); }
+
+/* Three comparison trees */
+.compare-trees { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.compare-tree-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: visible; }
+.compare-tree-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; padding: 7px 12px; background: var(--surface2); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.compare-tree-title--opt   { color: var(--blue); }
+.compare-tree-title--bal   { color: var(--orange); }
+.compare-tree-title--greed { color: var(--purple); }
+.cmp-tree-svg { display: block; width: 100%; }
+
+/* ════════════════════════════════════════════════════════════
+   RESPONSIVE
+════════════════════════════════════════════════════════════════ */
+@media (max-width: 1100px) {
+  .card-row { grid-template-columns: repeat(2, 1fr); }
+  .complexity-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 980px) {
+  .tool-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
+  }
+  .left-panel   { height: auto; overflow-y: visible; }
+  .right-panel  { min-height: 600px; height: 600px; }
+  .three-tables { grid-template-columns: 1fr; }
+  .compare-grid { grid-template-columns: 1fr; }
+  .compare-trees { grid-template-columns: 1fr; }
+  .catalan-row { grid-template-columns: 1fr; }
+  .catalan-scale-items { grid-template-columns: repeat(2,1fr); }
+}
+
+@media (max-width: 640px) {
+  .lecture { padding: 20px 16px; }
+  .card-row { grid-template-columns: 1fr 1fr; }
+  .worked-setup { flex-direction: column; gap: 16px; }
+  .tool-header { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   PART 2 — PREFIX SUM TREE VISUALIZATION
+════════════════════════════════════════════════════════════════ */
+
+/* Tree canvas */
+.tree-canvas-wrap {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: 340px;
+  overflow: hidden;
+}
+.tree-canvas-svg {
+  display: block;
+  width: 100%;
+}
+.tree-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text2);
+  font-size: 13px;
+  text-align: center;
+  padding: 20px;
+}
+.tree-placeholder strong { color: var(--blue); }
+
+/* Tree node states (SVG circles) — controlled via class on <g> */
+.tnode-circle {
+  transition: fill 0.25s, stroke 0.25s;
+}
+.tnode-text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  pointer-events: none;
+}
+.tnode-label {
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 9px;
+  fill: var(--text2);
+  pointer-events: none;
+}
+.tedge {
+  stroke: var(--border);
+  stroke-width: 1.5;
+  transition: stroke 0.25s;
+}
+.tedge--active { stroke: var(--orange); stroke-width: 2; }
+.tedge--up     { stroke: var(--blue); stroke-width: 2; }
+.tedge--down   { stroke: var(--green); stroke-width: 2; }
+
+/* Array view */
+.array-view-wrap {
+  padding: 16px;
+}
+.array-placeholder { color: var(--text2); font-size: 13px; padding: 20px; text-align: center; }
+.array-row {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 10px;
+}
+.array-row-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text2);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.array-cells {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.array-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.array-cell__idx {
+  font-size: 9px;
+  color: var(--text3);
+  font-family: var(--font-mono);
+}
+.array-cell__val {
+  width: 44px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  transition: background 0.25s, color 0.25s, border-color 0.25s, transform 0.15s;
+}
+.array-cell__val--active   { background: rgba(255,166,87,0.25); color: var(--orange); border-color: var(--orange); transform: scale(1.08); }
+.array-cell__val--up       { background: var(--blue-dim); color: var(--blue); border-color: var(--blue); }
+.array-cell__val--down     { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+.array-cell__val--modified { background: rgba(255,166,87,0.35); color: var(--orange); border-color: var(--orange); }
+
+/* Work analysis */
+.work-analysis { padding: 0 16px 16px; }
+.wa-placeholder { color: var(--text2); font-size: 13px; padding: 10px 0; }
+.wa-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.wa-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  text-align: center;
+}
+.wa-card__label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; }
+.wa-card__val   { font-size: 18px; font-weight: 700; font-family: var(--font-mono); color: var(--blue); }
+.wa-card__sub   { font-size: 10px; color: var(--text2); margin-top: 3px; }
+
+.work-bar-section { margin-top: 12px; }
+.work-bar-title   { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text2); font-weight: 700; margin-bottom: 8px; }
+.work-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.work-bar-label { font-size: 11px; color: var(--text2); min-width: 100px; }
+.work-bar-track { flex: 1; background: var(--surface2); border-radius: 4px; height: 18px; overflow: hidden; }
+.work-bar-fill  { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+.work-bar-fill--seq { background: var(--orange); }
+.work-bar-fill--par { background: var(--blue); }
+.work-bar-val   { font-size: 11px; font-family: var(--font-mono); color: var(--text); min-width: 60px; }
+
+/* Compaction pane */
+.compact-wrap { padding: 16px; }
+.compact-placeholder { color: var(--text2); font-size: 13px; padding: 20px; text-align: center; }
+
+.compact-section { margin-bottom: 20px; }
+.compact-section__title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text2);
+  font-weight: 700;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.compact-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.compact-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.compact-cell__idx { font-size: 9px; color: var(--text3); font-family: var(--font-mono); }
+.compact-cell__val {
+  width: 42px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 6px; border: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+  transition: background 0.25s, color 0.25s;
+}
+.compact-cell__val--kept    { background: var(--green-dim);  color: var(--green);  border-color: var(--green); }
+.compact-cell__val--discard { background: var(--surface2);   color: var(--text3);  }
+.compact-cell__val--flag1   { background: var(--blue-dim);   color: var(--blue);   border-color: var(--blue); }
+.compact-cell__val--flag0   { background: var(--surface2);   color: var(--text3);  }
+.compact-cell__val--idx     { background: var(--purple-dim); color: var(--purple); border-color: var(--purple); }
+.compact-cell__val--out     { background: var(--orange-dim); color: var(--orange); border-color: var(--orange); }
+
+.compact-arrow-row {
+  display: flex;
+  gap: 5px;
+  margin: 4px 0;
+  flex-wrap: wrap;
+}
+.compact-arrow {
+  width: 42px; text-align: center;
+  font-size: 14px;
+  color: var(--green);
+}
+.compact-arrow--none { color: var(--text3); }
+
+.compact-info {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  line-height: 1.7;
+}
+.compact-info strong { color: var(--green); }
+
+@media (max-width: 700px) {
+  .wa-grid { grid-template-columns: repeat(2,1fr); }
+  .array-cell__val { width: 36px; height: 30px; font-size: 11px; }
+  .compact-cell__val { width: 34px; height: 28px; font-size: 11px; }
+}
+
+/* ── Compaction Detail Table (Worked Example) ── */
+.compact-rule-block {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin: 14px 0;
+}
+.compact-rule-block__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text2);
+  font-weight: 700;
+  padding: 7px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.compact-rule-block__code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  padding: 12px 20px;
+  line-height: 1.9;
+  white-space: pre;
+}
+
+.compact-table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  margin: 12px 0;
+}
+.compact-detail-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.compact-detail-table th {
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+  padding: 10px 16px;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+}
+.cdt-sub {
+  display: block;
+  font-size: 9px;
+  color: var(--text2);
+  font-weight: 400;
+  margin-top: 2px;
+}
+.compact-detail-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  vertical-align: middle;
+}
+.compact-detail-table tbody tr:last-child td { border-bottom: none; }
+.cdt-row--keep { background: rgba(63,185,80,0.06); }
+.cdt-row--discard { background: transparent; }
+.cdt-row--keep td { color: var(--text); }
+
+.cdt-flag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.cdt-flag--1 { background: var(--blue-dim);  color: var(--blue);  border: 1px solid var(--blue); }
+.cdt-flag--0 { background: var(--surface2);  color: var(--text3); border: 1px solid var(--border); }
+
+.cdt-action { font-family: var(--font-mono); font-size: 12px; }
+.cdt-action--write  { color: var(--green);  font-weight: 700; }
+.cdt-action--ignore { color: var(--text3);  font-style: italic; }
+
+/* Result row */
+.compact-result-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.compact-result-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  flex: 1;
+  min-width: 200px;
+}
+.compact-result-box--output { border-color: var(--green); }
+.compact-result-box__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text2);
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.compact-result-box--output .compact-result-box__label { color: var(--green); }
+.compact-result-box__vals { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.crv {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px; height: 32px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+}
+.crv--dim  { background: var(--surface2); color: var(--text3); }
+.crv--keep { background: var(--blue-dim); color: var(--blue);  border-color: var(--blue); }
+.crv--out  { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+
+.compact-result-arrow {
+  font-size: 24px;
+  color: var(--orange);
+  font-weight: 700;
+}
+
+/* ── Custom Predicate Input ── */
+.predicate-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.predicate-row select {
+  flex: 0 0 auto;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text2);
+  font-size: 11px;
+  padding: 5px 7px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.predicate-row select:focus { outline: none; border-color: var(--blue); }
+.predicate-row input {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.predicate-preview {
+  font-size: 10px;
+  color: var(--green);
+  font-family: var(--font-mono);
+  margin-top: 4px;
+  min-height: 14px;
+  letter-spacing: 0.3px;
+}
+
+/* ── Pseudocode last-line tooltip — show upward ── */
+.pline--last { margin-bottom: 110px; }
+.ptip--up {
+  top: auto !important;
+  bottom: calc(100% + 2px) !important;
+}
+
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <div class="site-header__left">
+      <span class="badge badge--course">ALGORITHMS II</span>
+      <span class="badge badge--clo">CLO-2</span>
+      <span class="badge badge--part">PART 2</span>
+    </div>
+    <h1 class="site-header__title">Parallel Prefix Sums (Scan)</h1>
+    <div class="site-header__right">
+      <span class="site-header__ref">CLRS Ch. 27</span>
+    </div>
+  </div>
+</header>
+
+<div class="part-selector">
+  <div class="part-selector__inner">
+    <span class="part-selector__label">Select Part:</span>
+    <button class="part-tab" onclick="window.location='OBST.html'">
+      <span class="part-tab__num">01</span>
+      <span class="part-tab__name">Optimal BST</span>
+      <span class="part-tab__clo">CLO-1</span>
+    </button>
+    <button class="part-tab part-tab--active" id="part-tab-2">
+      <span class="part-tab__num">02</span>
+      <span class="part-tab__name">Parallel Prefix Sums</span>
+      <span class="part-tab__clo">CLO-2</span>
+    </button>
+    <button class="part-tab" onclick="window.location='CRT.html'">
+      <span class="part-tab__num">03</span>
+      <span class="part-tab__name">Chinese Remainder Theorem</span>
+      <span class="part-tab__clo">CLO-3</span>
+    </button>
+  </div>
+</div>
+
+<!-- LECTURE SECTION -->
+<main class="lecture" id="lecturePanel">
+  <button class="lecture-toggle" id="lectureToggle" onclick="toggleLecture()">
+    <span id="lectureToggleIcon">▲</span>
+    <span id="lectureToggleLabel">Hide Educational Content</span>
+  </button>
+
+  <div class="lecture-body" id="lectureBody">
+  <nav class="lecture__tabs" id="lectureTabs">
+    <button class="ltab ltab--active" data-target="sec-overview">Overview</button>
+    <button class="ltab" data-target="sec-problem">Problem Description</button>
+    <button class="ltab" data-target="sec-explanation">How It Works</button>
+    <button class="ltab" data-target="sec-worked">Worked Example</button>
+    <button class="ltab" data-target="sec-pseudocode">Pseudocode</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section class="lecture__section" id="sec-overview">
+    <h2 class="lecture__h2">Overview</h2>
+    <div class="card-row">
+      <div class="info-card info-card--blue">
+        <div class="info-card__icon">⚡</div>
+        <div class="info-card__title">Parallel Depth</div>
+        <div class="info-card__val">O(log n)</div>
+        <div class="info-card__note">span (critical path) of the algorithm</div>
+      </div>
+      <div class="info-card info-card--green">
+        <div class="info-card__icon">🔧</div>
+        <div class="info-card__title">Total Work</div>
+        <div class="info-card__val">O(n)</div>
+        <div class="info-card__note">work-optimal: same as sequential scan</div>
+      </div>
+      <div class="info-card info-card--purple">
+        <div class="info-card__icon">⚙️</div>
+        <div class="info-card__title">Processors</div>
+        <div class="info-card__val">O(n/log n)</div>
+        <div class="info-card__note">work-optimal processor count</div>
+      </div>
+      <div class="info-card info-card--orange">
+        <div class="info-card__icon">📐</div>
+        <div class="info-card__title">Phases</div>
+        <div class="info-card__val">2</div>
+        <div class="info-card__note">up-sweep (reduce) + down-sweep (broadcast)</div>
+      </div>
+    </div>
+
+    <p class="lecture__p">
+      The <strong>Parallel Prefix Sum</strong> (also called a parallel scan) computes all prefix sums of an array
+      in O(log n) parallel time using only O(n) total work. This makes it <em>work-optimal</em> — it does no more
+      total work than a sequential scan, yet finishes in logarithmic parallel time.
+    </p>
+    <p class="lecture__p">
+      The algorithm was introduced by Ladner and Fischer (1980) and is one of the most fundamental parallel
+      primitives. It underpins parallel sorting, stream compaction, carry-lookahead adders, and many GPU computing
+      patterns (CUDA's thrust::inclusive_scan uses this exact algorithm).
+    </p>
+
+    <div class="highlight-box highlight-box--blue">
+      <span class="highlight-box__label">Key Insight</span>
+      By structuring the computation as a binary tree, independent additions at each level can execute
+      <strong>simultaneously</strong>. The up-sweep builds partial sums bottom-up; the down-sweep distributes
+      prefix sums top-down. Each phase has exactly log₂n rounds.
+    </div>
+
+    <div class="highlight-box highlight-box--green">
+      <span class="highlight-box__label">Applications</span>
+      Prefix sums power: parallel array compaction (filter), parallel radix sort, carry-lookahead addition,
+      histogram equalization, run-length encoding, and stream compaction on GPUs. Any problem solvable with
+      a left-to-right accumulation can be parallelized with a scan.
+    </div>
+  </section>
+
+  <!-- PROBLEM DESCRIPTION -->
+  <section class="lecture__section hidden" id="sec-problem">
+    <h2 class="lecture__h2">Problem Description</h2>
+
+    <p class="lecture__p">
+      Given an array A = [a₁, a₂, …, aₙ], compute the <strong>inclusive prefix sum</strong> array
+      P where P[i] = a₁ + a₂ + … + aᵢ. The result is:
+    </p>
+
+    <div class="formula-block">
+      <div class="formula-block__label">Inclusive Prefix Sum</div>
+      <div class="formula-block__expr">P[i] = Σ<sub>k=1..i</sub> A[k] &nbsp;&nbsp; for i = 1, 2, …, n</div>
+    </div>
+
+    <p class="lecture__p">
+      Equivalently, the <strong>exclusive prefix sum</strong> (also called scan) shifts by one:
+      P[i] = a₁ + … + a<sub>i-1</sub>, with P[1] = 0 (identity). Blelloch's algorithm computes
+      the exclusive version, from which inclusive is trivially derived.
+    </p>
+
+    <h3 class="lecture__h3">Complexity Goals</h3>
+    <div class="step-list">
+      <div class="step-item">
+        <strong>Sequential lower bound:</strong> Any algorithm must read all n inputs → Ω(n) work.
+        Our algorithm achieves <span class="step-val">O(n)</span> total additions — work-optimal.
+      </div>
+      <div class="step-item">
+        <strong>Parallel depth:</strong> The binary tree has ⌈log₂n⌉ levels. Each level is one parallel round
+        → depth = <span class="step-val">O(log n)</span>.
+      </div>
+      <div class="step-item">
+        <strong>Work-optimality:</strong> With p = n/log n processors, runtime = work/processors =
+        O(n) / O(n/log n) = <span class="step-val">O(log n)</span> — optimal by Brent's theorem.
+      </div>
+    </div>
+
+    <h3 class="lecture__h3">Array Compaction Application</h3>
+    <p class="lecture__p">
+      Prefix sums enable <strong>parallel array compaction</strong>: given a predicate (e.g. "keep even numbers"),
+      compute a flag array, scan it to get output indices, then scatter elements in parallel.
+    </p>
+
+    <div class="formula-block">
+      <div class="formula-block__label">Compaction Steps</div>
+      <div class="formula-block__expr">
+        <div>1. flags[i] = predicate(A[i])  &nbsp;&nbsp; (1 if keep, 0 if discard)</div>
+        <div>2. indices = prefix_sum(flags)  &nbsp;&nbsp; (destination index for each kept element)</div>
+        <div>3. if flags[i]: output[indices[i]-1] = A[i]  &nbsp;&nbsp; (scatter in parallel)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="lecture__section hidden" id="sec-explanation">
+    <h2 class="lecture__h2">How It Works</h2>
+
+    <h3 class="lecture__h3">Phase 1 — Up-Sweep (Reduce)</h3>
+    <p class="lecture__p">
+      Treat the array as leaves of a complete binary tree. For <strong>log₂n rounds</strong>, pairs of elements
+      stride 2ᵈ apart are added together, doubling the stride each round. After the up-sweep, the rightmost
+      element holds the total sum.
+    </p>
+
+    <div class="step-list">
+      <div class="step-item">
+        <strong>Round d (d = 0, 1, …, log n − 1):</strong> For each index i where (i+1) is a multiple of 2<sup>d+1</sup>,
+        set A[i] = A[i] + A[i − 2<sup>d</sup>]. Active processors work in parallel.
+      </div>
+      <div class="step-item">
+        <strong>Result:</strong> After log₂n rounds, A[n−1] = total sum. Intermediate nodes store partial sums
+        needed for the down-sweep.
+      </div>
+    </div>
+
+    <h3 class="lecture__h3">Phase 2 — Down-Sweep (Broadcast)</h3>
+    <p class="lecture__p">
+      Set A[n−1] = 0 (identity). Then for <strong>log₂n rounds in reverse</strong>, each node passes its value
+      to its left child and adds (left + right) to its right child.
+    </p>
+
+    <div class="step-list">
+      <div class="step-item">
+        <strong>Round d (d = log n − 1, …, 0):</strong> For each active index i, set temp = A[i − 2<sup>d</sup>],
+        A[i − 2<sup>d</sup>] = A[i], A[i] = A[i] + temp.
+      </div>
+      <div class="step-item">
+        <strong>Result:</strong> After the down-sweep, A[i] = a₁ + … + aᵢ (exclusive: a₁ + … + a<sub>i−1</sub>
+        before the final add-back).
+      </div>
+    </div>
+
+    <div class="highlight-box highlight-box--orange">
+      <span class="highlight-box__label">Why Two Phases?</span>
+      The up-sweep alone gives only the total sum — it destroys intermediate values. The down-sweep
+      <em>restores</em> prefix information by propagating partial sums back down from the root,
+      using the saved tree structure to reconstruct all n prefix values.
+    </div>
+
+    <h3 class="lecture__h3">Level-by-Level Summary</h3>
+    <div class="step-list">
+      <div class="step-item">
+        <strong>How many additions per level?</strong><br>
+        At level d (d = 0, 1, …, log₂n − 1), exactly <strong>n / 2<sup>d+1</sup></strong> elements are active.
+        Level 0 has n/2 active nodes, level 1 has n/4, level 2 has n/8, and so on — each level halves.
+      </div>
+      <div class="step-item">
+        <strong>Total work — geometric series:</strong><br>
+        Summing all levels in the up-sweep (same for down-sweep):<br>
+        <span style="font-family:var(--font-mono);color:var(--blue)">
+          n/2 + n/4 + n/8 + … + 1 = n·(1/2 + 1/4 + … + 1/n) = n·(1 − 1/n) = n − 1
+        </span><br>
+        This is the sum of a geometric series with ratio 1/2. Each phase uses exactly <strong>n − 1</strong> additions.
+        Both phases together: 2(n−1) = <strong>O(n)</strong> — not O(n log n).
+      </div>
+      <div class="step-item">
+        <strong>Depth (parallel rounds):</strong><br>
+        Each level is one parallel round. Up-sweep has log₂n rounds, down-sweep has log₂n rounds →
+        total depth = <strong>2 log₂n = O(log n)</strong>.
+      </div>
+    </div>
+    <div class="formula-block" style="margin-top:6px">
+      <div class="formula-block__label">Geometric Series — why total work is O(n) not O(n log n)</div>
+      <div class="formula-block__expr">
+        <div>Up-sweep work &nbsp; = Σ<sub>d=0..logn−1</sub> n/2<sup>d+1</sup> = n/2 + n/4 + … + 1 = n − 1</div>
+        <div>Down-sweep work = Σ<sub>d=0..logn−1</sub> n/2<sup>d+1</sup> = n/2 + n/4 + … + 1 = n − 1</div>
+        <div>Total &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; = 2(n − 1) = <strong>O(n)</strong></div>
+      </div>
+      <span class="formula-block__note">Using geometric series: a + ar + ar² + … + arᵏ = a(1 − rᵏ⁺¹)/(1 − r). Here a = n/2, r = 1/2, k = log₂n − 1.</span>
+    </div>
+  </section>
+
+  <!-- WORKED EXAMPLE -->
+  <section class="lecture__section hidden" id="sec-worked">
+    <h2 class="lecture__h2">Worked Example — n = 8</h2>
+
+    <div class="worked-setup">
+      <div class="worked-setup__block">
+        <div class="worked-setup__title">Input Array A</div>
+        <div class="worked-setup__row">
+          <span class="wval">3</span><span class="wval">1</span><span class="wval">7</span>
+          <span class="wval">0</span><span class="wval">4</span><span class="wval">1</span>
+          <span class="wval">6</span><span class="wval">3</span>
+        </div>
+      </div>
+      <div class="worked-setup__block">
+        <div class="worked-setup__title">Expected Output (inclusive)</div>
+        <div class="worked-setup__row">
+          <span class="wval wval--dim">3</span><span class="wval wval--dim">4</span>
+          <span class="wval wval--dim">11</span><span class="wval wval--dim">11</span>
+          <span class="wval wval--dim">15</span><span class="wval wval--dim">16</span>
+          <span class="wval wval--dim">22</span><span class="wval wval--dim">25</span>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="lecture__h3">Phase 1 — Up-Sweep (3 rounds, log₂8 = 3)</h3>
+
+    <p class="lecture__p">Each round adds pairs at stride 2<sup>d</sup>. Active positions shown in orange:</p>
+
+    <div class="step-list">
+      <div class="step-item">
+        <strong>Round d=0 (stride 1):</strong> Add adjacent pairs at positions 1, 3, 5, 7<br>
+        [3, <span class="step-val">3+1=4</span>, 7, <span class="step-val">7+0=7</span>, 4, <span class="step-val">4+1=5</span>, 6, <span class="step-val">6+3=9</span>]<br>
+        → [3, <span class="step-val--opt">4</span>, 7, <span class="step-val--opt">7</span>, 4, <span class="step-val--opt">5</span>, 6, <span class="step-val--opt">9</span>]
+      </div>
+      <div class="step-item">
+        <strong>Round d=1 (stride 2):</strong> Active at positions 3, 7<br>
+        [3, 4, 7, <span class="step-val">4+7=11</span>, 4, 5, 6, <span class="step-val">5+9=14</span>]<br>
+        → [3, 4, 7, <span class="step-val--opt">11</span>, 4, 5, 6, <span class="step-val--opt">14</span>]
+      </div>
+      <div class="step-item">
+        <strong>Round d=2 (stride 4):</strong> Active at position 7 only<br>
+        [3, 4, 7, 11, 4, 5, 6, <span class="step-val">11+14=25</span>]<br>
+        → [3, 4, 7, 11, 4, 5, 6, <span class="step-val--opt">25</span>] &nbsp; ← total sum at A[7]
+      </div>
+    </div>
+
+    <h3 class="lecture__h3">Phase 2 — Down-Sweep (3 rounds, reverse)</h3>
+
+    <p class="lecture__p">Set A[7] = 0 (identity). Then propagate prefix sums downward:</p>
+
+    <div class="step-list">
+      <div class="step-item">
+        <strong>Set root to 0:</strong> [3, 4, 7, 11, 4, 5, 6, <span class="step-val">0</span>]
+      </div>
+      <div class="step-item">
+        <strong>Round d=2 (stride 4):</strong> At position 7: temp=A[3]=11, A[3]=A[7]=0, A[7]=0+11=11<br>
+        → [3, 4, 7, <span class="step-val--opt">0</span>, 4, 5, 6, <span class="step-val--opt">11</span>]
+      </div>
+      <div class="step-item">
+        <strong>Round d=1 (stride 2):</strong> At pos 3: temp=A[1]=4, A[1]=0, A[3]=0+4=4. At pos 7: temp=A[5]=5, A[5]=11, A[7]=11+5=16<br>
+        → [3, <span class="step-val--opt">0</span>, 7, <span class="step-val--opt">4</span>, 4, <span class="step-val--opt">11</span>, 6, <span class="step-val--opt">16</span>]
+      </div>
+      <div class="step-item">
+        <strong>Round d=0 (stride 1):</strong> All 4 pairs active simultaneously<br>
+        pos 1: temp=A[0]=3, A[0]=0, A[1]=0+3=3 &nbsp;|&nbsp; pos 3: temp=A[2]=7, A[2]=4, A[3]=4+7=11<br>
+        pos 5: temp=A[4]=4, A[4]=11, A[5]=11+4=15 &nbsp;|&nbsp; pos 7: temp=A[6]=6, A[6]=16, A[7]=16+6=22<br>
+        → [<span class="step-val--opt">0</span>, <span class="step-val--opt">3</span>, <span class="step-val--opt">4</span>, <span class="step-val--opt">11</span>, <span class="step-val--opt">11</span>, <span class="step-val--opt">15</span>, <span class="step-val--opt">16</span>, <span class="step-val--opt">22</span>]
+      </div>
+    </div>
+
+    <div class="highlight-box highlight-box--orange">
+      <span class="highlight-box__label">Result</span>
+      The exclusive prefix sum is [0, 3, 4, 11, 11, 15, 16, 22].
+      Adding back each original element: <strong>[3, 4, 11, 11, 15, 16, 22, 25]</strong> — the inclusive prefix sum.
+      Total additions: 7 (up) + 7 (down) = <strong>14 = 2(n−1) = O(n)</strong>.
+    </div>
+
+    <h3 class="lecture__h3">Compaction Application</h3>
+    <p class="lecture__p">
+      Use the prefix sum to <strong>filter the array in parallel</strong> — keeping only values ≥ 4.
+      The scan result tells each kept element exactly where to write in the output, with no conflicts.
+    </p>
+
+    <div class="compact-rule-block">
+      <div class="compact-rule-block__label">Rule</div>
+      <div class="compact-rule-block__code"><span class="pkw">if</span> flags[i] == 1:
+    output[prefix[i]] = A[i]</div>
+    </div>
+
+    <p class="lecture__p" style="margin-top:14px"><strong>Step by step:</strong></p>
+
+    <div class="compact-table-wrap">
+      <table class="compact-detail-table">
+        <thead>
+          <tr>
+            <th>i</th>
+            <th>A[i]</th>
+            <th>flag<br><span class="cdt-sub">(≥ 4?)</span></th>
+            <th>prefix[i]<br><span class="cdt-sub">(excl. scan of flags)</span></th>
+            <th>Output action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="cdt-row--discard">
+            <td>0</td><td>3</td>
+            <td><span class="cdt-flag cdt-flag--0">0</span></td>
+            <td>0</td>
+            <td><span class="cdt-action cdt-action--ignore">ignore</span></td>
+          </tr>
+          <tr class="cdt-row--discard">
+            <td>1</td><td>1</td>
+            <td><span class="cdt-flag cdt-flag--0">0</span></td>
+            <td>0</td>
+            <td><span class="cdt-action cdt-action--ignore">ignore</span></td>
+          </tr>
+          <tr class="cdt-row--keep">
+            <td>2</td><td><strong>7</strong></td>
+            <td><span class="cdt-flag cdt-flag--1">1</span></td>
+            <td>0</td>
+            <td><span class="cdt-action cdt-action--write">output[0] = 7</span></td>
+          </tr>
+          <tr class="cdt-row--discard">
+            <td>3</td><td>0</td>
+            <td><span class="cdt-flag cdt-flag--0">0</span></td>
+            <td>1</td>
+            <td><span class="cdt-action cdt-action--ignore">ignore</span></td>
+          </tr>
+          <tr class="cdt-row--keep">
+            <td>4</td><td><strong>4</strong></td>
+            <td><span class="cdt-flag cdt-flag--1">1</span></td>
+            <td>1</td>
+            <td><span class="cdt-action cdt-action--write">output[1] = 4</span></td>
+          </tr>
+          <tr class="cdt-row--discard">
+            <td>5</td><td>1</td>
+            <td><span class="cdt-flag cdt-flag--0">0</span></td>
+            <td>2</td>
+            <td><span class="cdt-action cdt-action--ignore">ignore</span></td>
+          </tr>
+          <tr class="cdt-row--keep">
+            <td>6</td><td><strong>6</strong></td>
+            <td><span class="cdt-flag cdt-flag--1">1</span></td>
+            <td>2</td>
+            <td><span class="cdt-action cdt-action--write">output[2] = 6</span></td>
+          </tr>
+          <tr class="cdt-row--discard">
+            <td>7</td><td>3</td>
+            <td><span class="cdt-flag cdt-flag--0">0</span></td>
+            <td>3</td>
+            <td><span class="cdt-action cdt-action--ignore">ignore</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="lecture__p" style="margin-top:16px">
+      Rows i=2, 4, 6 all execute their scatter <strong>simultaneously</strong> on separate processors —
+      no thread ever waits for another, because each already knows its destination index from the scan.
+    </p>
+
+    <div class="compact-result-row">
+      <div class="compact-result-box compact-result-box--input">
+        <div class="compact-result-box__label">Input</div>
+        <div class="compact-result-box__vals">
+          <span class="crv crv--dim">3</span><span class="crv crv--dim">1</span>
+          <span class="crv crv--keep">7</span><span class="crv crv--dim">0</span>
+          <span class="crv crv--keep">4</span><span class="crv crv--dim">1</span>
+          <span class="crv crv--keep">6</span><span class="crv crv--dim">3</span>
+        </div>
+      </div>
+      <div class="compact-result-arrow">→</div>
+      <div class="compact-result-box compact-result-box--output">
+        <div class="compact-result-box__label">Output</div>
+        <div class="compact-result-box__vals">
+          <span class="crv crv--out">7</span>
+          <span class="crv crv--out">4</span>
+          <span class="crv crv--out">6</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="highlight-box highlight-box--green">
+      <span class="highlight-box__label">Key Takeaway</span>
+      Prefix sums turn an inherently sequential "find where to write" problem into a parallel scatter.
+      Each element independently reads <code>prefix[i]</code> and writes directly to that slot —
+      <strong>zero synchronization needed</strong> after the scan completes.
+    </div>
+  </section>
+
+  <!-- PSEUDOCODE -->
+  <section class="lecture__section hidden" id="sec-pseudocode">
+    <h2 class="lecture__h2">Pseudocode</h2>
+    <p class="lecture__p">
+      Blelloch's work-efficient parallel scan. Operates in-place on array A of size n (assume n is a power of 2).
+    </p>
+
+    <div class="pseudo-full">
+      <div class="pseudo-full__header">PARALLEL-SCAN(A, n)</div>
+      <div class="pseudo-full__body">
+        <div class="pline"><span class="pln">1</span><span class="pcode"><span class="pcm">// ── Phase 1: Up-Sweep (Reduce) ──</span></span><span class="ptip">Build partial sums bottom-up in the implicit binary tree. After this phase, A[n-1] = total sum.</span></div>
+        <div class="pline"><span class="pln">2</span><span class="pcode"><span class="pkw">for</span> d = 0 <span class="pkw">to</span> log₂(n) − 1  <span class="pcm">// log n rounds</span></span><span class="ptip">Each round doubles the stride. d=0 processes adjacent pairs, d=1 every 4th, etc.</span></div>
+        <div class="pline"><span class="pln">3</span><span class="pcode">  <span class="pkw">parallel for</span> each k where (k+1) % 2<sup>d+1</sup> == 0</span><span class="ptip">In parallel: select all indices whose position in the tree corresponds to level d. This is O(n/2^d) elements.</span></div>
+        <div class="pline"><span class="pln">4</span><span class="pcode">    A[k] = A[k] + A[k − 2<sup>d</sup>]</span><span class="ptip">Add the left sibling's value to the right sibling. The left sibling (k - 2^d) holds the partial sum of its subtree.</span></div>
+        <div class="pline pline--blank"><span class="pln"> </span></div>
+        <div class="pline"><span class="pln">5</span><span class="pcode"><span class="pcm">// ── Phase 2: Down-Sweep (Broadcast) ──</span></span><span class="ptip">Distribute prefix sums top-down. We set the root to 0 (identity) and push prefix sums down the tree.</span></div>
+        <div class="pline"><span class="pln">6</span><span class="pcode">A[n − 1] = 0  <span class="pcm">// set root to identity</span></span><span class="ptip">Replace the total sum at the root with 0. This is the identity element for the exclusive scan: prefix sum before any element is 0.</span></div>
+        <div class="pline"><span class="pln">7</span><span class="pcode"><span class="pkw">for</span> d = log₂(n) − 1 <span class="pkw">downto</span> 0  <span class="pcm">// log n rounds, reversed</span></span><span class="ptip">Process levels top-down. At each level, each node sends its value left and adds (left+right) to the right child.</span></div>
+        <div class="pline"><span class="pln">8</span><span class="pcode">  <span class="pkw">parallel for</span> each k where (k+1) % 2<sup>d+1</sup> == 0</span><span class="ptip">Same set of active indices as the up-sweep, processed in reverse order of d.</span></div>
+        <div class="pline"><span class="pln">9</span><span class="pcode">    temp       = A[k − 2<sup>d</sup>]</span><span class="ptip">Save the left child's value before we overwrite it.</span></div>
+        <div class="pline"><span class="pln">10</span><span class="pcode">    A[k − 2<sup>d</sup>] = A[k]</span><span class="ptip">Set left child to parent's value (the prefix sum up to before this subtree).</span></div>
+        <div class="pline"><span class="pln">11</span><span class="pcode">    A[k]       = A[k] + temp</span><span class="ptip">Set right child to parent's value + left child's old value = prefix sum including the left subtree.</span></div>
+        <div class="pline pline--blank"><span class="pln"> </span></div>
+        <div class="pline pline--last"><span class="pln">12</span><span class="pcode"><span class="pkw">return</span> A  <span class="pcm">// A now holds exclusive prefix sums</span></span><span class="ptip ptip--up">A[i] now contains a₁+a₂+...+a_{i-1} (exclusive). Add original A[i] to each to get inclusive prefix sums.</span></div>
+      </div>
+    </div>
+
+    <h3 class="lecture__h3">Complexity Analysis</h3>
+    <div class="complexity-grid">
+      <div class="complexity-item">
+        <div class="complexity-item__label">Up-sweep rounds</div>
+        <div class="complexity-item__val">log n</div>
+        <div class="complexity-item__note">d from 0 to log n−1</div>
+      </div>
+      <div class="complexity-item">
+        <div class="complexity-item__label">Down-sweep rounds</div>
+        <div class="complexity-item__val">log n</div>
+        <div class="complexity-item__note">d from log n−1 to 0</div>
+      </div>
+      <div class="complexity-item">
+        <div class="complexity-item__label">Work per round</div>
+        <div class="complexity-item__val">O(n/2<sup>d</sup>)</div>
+        <div class="complexity-item__note">halves each level → O(n) total</div>
+      </div>
+      <div class="complexity-item">
+        <div class="complexity-item__label">Total depth</div>
+        <div class="complexity-item__val">O(log n)</div>
+        <div class="complexity-item__note">2 log n parallel rounds</div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- lecture-body -->
+</main>
+
+<div class="section-divider">
+  <span class="section-divider__label">▼ Interactive Visualizer</span>
+</div>
+
+<div class="tool-header">
+  <span class="tool-header__title">Interactive Visualizer — Parallel Prefix Sums</span>
+  <span class="tool-header__sub">Step through up-sweep and down-sweep phases, see the prefix tree animate</span>
+</div>
+
+<div class="tool-layout" id="toolLayout">
+
+  <!-- LEFT PANEL -->
+  <aside class="left-panel">
+
+    <div class="panel-section">
+      <div class="section-label">Custom Input</div>
+      <div class="input-row">
+        <label>Array values (comma-separated integers)</label>
+        <input type="text" id="inp-array" value="3, 1, 7, 0, 4, 1, 6, 3" />
+        <span class="input-note">Length must be a power of 2 (2, 4, 8, 16…)</span>
+      </div>
+      <div class="input-row">
+        <label>Compaction predicate</label>
+        <select id="inp-predicate-select" onchange="applyPredicatePreset()">
+          <option value="gt0">value &gt; 0</option>
+          <option value="even">value % 2 === 0</option>
+          <option value="gt3" selected>value &gt; 3</option>
+          <option value="odd">value % 2 !== 0</option>
+          <option value="custom">— write custom predicate —</option>
+        </select>
+        <div id="custom-predicate-wrap" style="display:none; margin-top:8px">
+          <input type="text" id="inp-predicate" value="value > 3" placeholder="e.g. value > 5 && value % 2 === 0" oninput="validatePredicate()" />
+          <span class="input-note">Use <code>value</code> as the variable. Operators: &gt; &lt; === !== % &amp;&amp; ||</span>
+          <div id="predicate-error" class="input-error" style="display:none"></div>
+          <div id="predicate-preview" class="predicate-preview"></div>
+        </div>
+      </div>
+      <button class="btn btn--primary" onclick="loadCustom()">Load Input</button>
+      <div id="input-error" class="input-error"></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Preset Examples</div>
+      <div class="presets">
+        <button class="btn-preset" onclick="loadPreset(0)">Simple n=8</button>
+        <button class="btn-preset" onclick="loadPreset(1)">Powers of 2 (n=8)</button>
+        <button class="btn-preset" onclick="loadPreset(2)">All ones (n=8)</button>
+        <button class="btn-preset" onclick="loadPreset(3)">Large (n=16)</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Animation Speed</div>
+      <div class="speed-row">
+        <label>0.25×</label>
+        <input type="range" id="speed-slider" min="0.25" max="4" step="0.25" value="1" oninput="updateSpeed()" />
+        <label>4×</label>
+        <span class="speed-val" id="speed-label">1×</span>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Playback</div>
+      <div class="controls">
+        <button class="btn btn--primary"   id="btn-build" onclick="buildSteps()">⚡ Build Steps</button>
+        <button class="btn btn--secondary" id="btn-step"  onclick="stepFwd()" disabled>▶| Step</button>
+        <button class="btn btn--secondary" id="btn-play"  onclick="togglePlay()" disabled>▶ Play</button>
+        <button class="btn btn--secondary" id="btn-pause" onclick="pauseAnim()" disabled>⏸ Pause</button>
+        <button class="btn btn--danger"    id="btn-reset" onclick="resetAll()">↺ Reset</button>
+      </div>
+      <div class="status-row">
+        <span class="status-badge status--idle" id="status-badge">○ IDLE</span>
+        <span class="step-counter" id="step-counter">Step — / —</span>
+      </div>
+      <div class="status-hint" id="status-hint">Load an input or select a preset to begin</div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Step Explanation</div>
+      <div class="explanation-box" id="explanation">
+        Press <strong>Build Steps</strong>, then <strong>Play</strong> or <strong>Step</strong>.
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Live Statistics</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Additions</div>
+          <div class="stat-val stat-val--blue" id="stat-adds">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Phase</div>
+          <div class="stat-val stat-val--green" id="stat-phase">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Round</div>
+          <div class="stat-val stat-val--orange" id="stat-round">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Depth</div>
+          <div class="stat-val stat-val--purple" id="stat-depth">O(log n)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Pseudocode — Live Highlight</div>
+      <div class="pseudocode-block" id="pseudocode-block"></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Step History (last 30)</div>
+      <div class="history-wrap">
+        <table class="history-table">
+          <thead>
+            <tr><th>#</th><th>Phase</th><th>d</th><th>k</th><th>Value</th><th>Action</th></tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+
+    <div class="viz-tab-bar">
+      <button class="viz-tab viz-tab--active" onclick="switchVizTab('pane-tree', this)">Prefix Tree</button>
+      <button class="viz-tab" onclick="switchVizTab('pane-compact', this)">Compaction</button>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="ldot ldot--current"></span>Active (being computed)</div>
+      <div class="legend-item"><span class="ldot ldot--filled"></span>Up-sweep done</div>
+      <div class="legend-item"><span class="ldot ldot--optimal"></span>Down-sweep done</div>
+      <div class="legend-item"><span class="ldot ldot--candidate"></span>Modified this step</div>
+    </div>
+
+    <!-- PANE: Prefix Tree + Array View (combined) -->
+    <div class="viz-pane viz-pane--active" id="pane-tree">
+      <div class="viz-section-title">Prefix Sum Tree — Up-sweep builds bottom-up, Down-sweep distributes top-down</div>
+      <div class="tree-canvas-wrap">
+        <svg id="tree-svg" class="tree-canvas-svg" width="100%"></svg>
+        <div class="tree-placeholder" id="tree-placeholder">
+          Click <strong>Build Steps</strong> then <strong>Play</strong> to see the prefix tree animate.
+        </div>
+      </div>
+      <div class="viz-section-title" style="margin-top:16px">Array State — values update each step</div>
+      <div class="array-view-wrap" id="array-view-wrap">
+        <div class="array-placeholder">Build steps to see the array animate.</div>
+      </div>
+    </div>
+
+    <!-- PANE: Array View (hidden — content moved to tree pane) -->
+    <div class="viz-pane" id="pane-array" style="display:none">
+      <div class="work-analysis" id="work-analysis">
+        <div class="wa-placeholder">Load input to see analysis.</div>
+      </div>
+    </div>
+
+    <!-- PANE: Compaction -->
+    <div class="viz-pane" id="pane-compact">
+      <div class="viz-section-title">Array Compaction — using prefix sums as scatter indices</div>
+      <div class="compact-wrap" id="compact-wrap">
+        <div class="compact-placeholder">Complete the scan to see compaction.</div>
+      </div>
+    </div>
+
+  </div><!-- right-panel -->
+</div><!-- tool-layout -->
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   PART 2 — Parallel Prefix Sums (Blelloch Scan)
+   script.js
+════════════════════════════════════════════════════════════════ */
+
+/* ════════════════════════════════════════════════════════════
+   1. STATE
+════════════════════════════════════════════════════════════════ */
+let origArray = [];   // original input (never mutated)
+let workArray = [];   // working copy during animation
+let n         = 0;
+let steps     = [];
+let stepIdx   = 0;
+let animTimer = null;
+let speed     = 1;
+
+/* ════════════════════════════════════════════════════════════
+   2. PRESETS
+════════════════════════════════════════════════════════════════ */
+const PRESETS = [
+  { arr: [3,1,7,0,4,1,6,3],            label: 'Simple n=8' },
+  { arr: [1,2,4,8,16,32,64,128],        label: 'Powers of 2 (n=8)' },
+  { arr: [1,1,1,1,1,1,1,1],             label: 'All ones (n=8)' },
+  { arr: [5,3,8,2,7,1,4,6,9,2,3,1,8,4,6,2], label: 'Large (n=16)' }
+];
+
+function applyPredicatePreset() {
+  const sel = document.getElementById('inp-predicate-select').value;
+  const wrap = document.getElementById('custom-predicate-wrap');
+  const presets = {
+    gt0:  'value > 0',
+    even: 'value % 2 === 0',
+    gt3:  'value > 3',
+    odd:  'value % 2 !== 0',
+  };
+  if (sel === 'custom') {
+    // Show the custom input
+    wrap.style.display = 'block';
+    document.getElementById('inp-predicate').focus();
+    validatePredicate();
+  } else {
+    // Apply preset value into hidden field, hide the custom box
+    wrap.style.display = 'none';
+    document.getElementById('inp-predicate').value = presets[sel] || 'value > 0';
+    // Clear any previous error/preview
+    const errEl = document.getElementById('predicate-error');
+    const prevEl = document.getElementById('predicate-preview');
+    if (errEl) errEl.style.display = 'none';
+    if (prevEl) prevEl.textContent = '';
+  }
+}
+
+function validatePredicate() {
+  const expr = document.getElementById('inp-predicate').value.trim();
+  const errEl = document.getElementById('predicate-error');
+  const prevEl = document.getElementById('predicate-preview');
+
+  // Security: block dangerous patterns
+  const blocked = /\b(window|document|fetch|eval|Function|import|require|process|global|self|this|setTimeout|setInterval|XMLHttpRequest)\b/;
+  if (blocked.test(expr)) {
+    errEl.textContent = '⚠ Predicate cannot reference browser APIs or globals.';
+    errEl.style.display = 'block';
+    prevEl.textContent = '';
+    return null;
+  }
+  if (!expr) {
+    errEl.textContent = '⚠ Predicate cannot be empty.';
+    errEl.style.display = 'block';
+    prevEl.textContent = '';
+    return null;
+  }
+
+  // Test compile
+  try {
+    const fn = new Function('value', `"use strict"; return !!(${expr});`);
+    // Test on a few sample values
+    const samples = [0, 1, 2, 3, 4, 5, -1, 10];
+    const results = samples.map(v => `${v}→${fn(v) ? '✓' : '✗'}`);
+    errEl.style.display = 'none';
+    prevEl.textContent = 'Sample: ' + results.join('  ');
+    // Sync the select
+    const sel = document.getElementById('inp-predicate-select');
+    const presets = { 'value > 0':'gt0', 'value % 2 === 0':'even', 'value > 3':'gt3', 'value % 2 !== 0':'odd' };
+    sel.value = presets[expr] || 'custom';
+    return fn;
+  } catch (e) {
+    errEl.textContent = '⚠ Syntax error: ' + e.message;
+    errEl.style.display = 'block';
+    prevEl.textContent = '';
+    return null;
+  }
+}
+
+function getPredicateFn() {
+  const expr = document.getElementById('inp-predicate').value.trim();
+  const blocked = /\b(window|document|fetch|eval|Function|import|require|process|global|self|this|setTimeout|setInterval|XMLHttpRequest)\b/;
+  if (!expr || blocked.test(expr)) return v => v > 0;
+  try {
+    return new Function('value', `"use strict"; return !!(${expr});`);
+  } catch(e) {
+    return v => v > 0;
+  }
+}
+
+function loadPreset(i) {
+  const pr = PRESETS[i];
+  document.getElementById('inp-array').value = pr.arr.join(', ');
+  loadCustom();
+}
+
+function loadCustom() {
+  const errEl = document.getElementById('input-error');
+  errEl.style.display = 'none';
+  let raw;
+  try {
+    raw = document.getElementById('inp-array').value
+                  .split(',').map(s => parseInt(s.trim(), 10));
+    if (raw.some(isNaN)) throw 'All values must be integers.';
+    if (raw.length < 2)  throw 'Need at least 2 elements.';
+    if ((raw.length & (raw.length - 1)) !== 0)
+      throw `Length must be a power of 2 (got ${raw.length}). Try padding with zeros.`;
+    if (raw.length > 32) throw 'Maximum supported length is 32.';
+  } catch (err) {
+    errEl.textContent = '⚠ ' + err;
+    errEl.style.display = 'block';
+    return;
+  }
+
+  origArray = raw;
+  n = raw.length;
+  resetAll();
+  setStatus('idle');
+  document.getElementById('stat-depth').textContent = `O(log ${n})`;
+  renderWorkAnalysis();
+  validatePredicate();
+  // Show leaves in idle state — deferred so SVG has layout width
+  requestAnimationFrame(() => {
+    renderTree([...raw], [], [], 'idle', -1);
+    renderArrayView([...raw], [], []);
+    const ph = document.getElementById('tree-placeholder');
+    if (ph) ph.style.display = 'none';
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   3. PSEUDOCODE
+════════════════════════════════════════════════════════════════ */
+const PSEUDO_LINES = [
+  { c: '<span class="pcm">// ── Phase 1: Up-Sweep ──</span>',
+    t: 'The up-sweep (reduce) phase builds partial sums bottom-up in a binary tree structure.' },
+  { c: '<span class="pkw">for</span> d = 0 <span class="pkw">to</span> log₂(n)−1',
+    t: 'Outer loop: d is the current level. Each round doubles the stride (2^d → 2^(d+1)).' },
+  { c: '  <span class="pkw">parallel for</span> k: (k+1) % 2<sup>d+1</sup> == 0',
+    t: 'All qualifying indices execute simultaneously on separate processors.' },
+  { c: '    A[k] += A[k − 2<sup>d</sup>]',
+    t: 'Add the left sibling to the right sibling. Left holds the partial sum of its subtree.' },
+  { c: '<span class="pcm">// ── Phase 2: Down-Sweep ──</span>',
+    t: 'The down-sweep phase distributes prefix sums from root to leaves.' },
+  { c: 'A[n−1] = 0  <span class="pcm">// set root to identity</span>',
+    t: 'Reset the root to the identity element (0 for addition). This enables prefix propagation.' },
+  { c: '<span class="pkw">for</span> d = log₂(n)−1 <span class="pkw">downto</span> 0',
+    t: 'Reverse the level order: process from root downward to the leaves.' },
+  { c: '  <span class="pkw">parallel for</span> k: (k+1) % 2<sup>d+1</sup> == 0',
+    t: 'Same set of indices as up-sweep, but now processing top-down.' },
+  { c: '    temp       = A[k − 2<sup>d</sup>]',
+    t: 'Save the left child before overwriting it.' },
+  { c: '    A[k − 2<sup>d</sup>] = A[k]',
+    t: 'Left child receives the parent\'s prefix sum (sum of everything to its left).' },
+  { c: '    A[k]       += temp',
+    t: 'Right child gets parent value + left child\'s old value = prefix sum including left subtree.' },
+  { c: '<span class="pkw">return</span> A  <span class="pcm">// exclusive prefix sums</span>',
+    t: 'A[i] now holds the sum of all elements before index i (exclusive scan).' },
+];
+
+function initPseudocode() {
+  const el = document.getElementById('pseudocode-block');
+  el.innerHTML = PSEUDO_LINES.map((l, i) => `
+    <div class="pseudo-line-i" id="ipl-${i}">
+      <span class="ilnum">${String(i + 1).padStart(2)}</span>
+      <span class="ilcode">${l.c}</span>
+      <span class="iltip">${l.t}</span>
+    </div>`).join('');
+}
+
+function highlightPseudo(idx) {
+  document.querySelectorAll('.pseudo-line-i').forEach(el => el.classList.remove('active'));
+  if (idx != null) document.getElementById(`ipl-${idx}`)?.classList.add('active');
+}
+
+/* ════════════════════════════════════════════════════════════
+   4. LECTURE TAB SWITCHING
+════════════════════════════════════════════════════════════════ */
+document.getElementById('lectureTabs').addEventListener('click', e => {
+  const btn = e.target.closest('.ltab');
+  if (!btn) return;
+  const target = btn.dataset.target;
+  document.querySelectorAll('.ltab').forEach(t => t.classList.remove('ltab--active'));
+  btn.classList.add('ltab--active');
+  document.querySelectorAll('.lecture__section').forEach(s => s.classList.add('hidden'));
+  document.getElementById(target)?.classList.remove('hidden');
+});
+
+/* ════════════════════════════════════════════════════════════
+   5. STEP BUILDER — generates all animation steps upfront
+════════════════════════════════════════════════════════════════ */
+function buildSteps() {
+  if (!n) return;
+  resetState();
+  workArray = [...origArray];
+  steps = [];
+  const logN = Math.log2(n);
+
+  let maxDSoFar = -1;   // tracks highest up-sweep level revealed
+
+  // Up-sweep
+  steps.push({ type: 'phase-announce', phase: 'up', pseudo: 0, currentD: -1,
+    arraySnap: [...workArray],
+    explain: `<strong>Up-Sweep Phase</strong> — building partial sums bottom-up. ${logN} rounds total.` });
+
+  for (let d = 0; d < logN; d++) {
+    const stride = 1 << d;
+    const actives = [];
+    for (let k = stride * 2 - 1; k < n; k += stride * 2) actives.push(k);
+    maxDSoFar = d;
+
+    steps.push({ type: 'round-announce', phase: 'up', d, actives, pseudo: 1, currentD: d,
+      arraySnap: [...workArray],
+      explain: `<strong>Up-Sweep Round d=${d}</strong> — stride ${stride}. ${actives.length} active position(s): [${actives.join(', ')}]` });
+
+    steps.push({ type: 'parallel-for', phase: 'up', d, actives, pseudo: 2, currentD: d,
+      arraySnap: [...workArray],
+      explain: `Parallel: ${actives.length} processor(s) activate simultaneously at stride ${stride}.` });
+
+    for (const k of actives) {
+      const left = k - stride;
+      const oldVal = workArray[k];
+      const addVal = workArray[left];
+      workArray[k] = oldVal + addVal;
+      steps.push({ type: 'add', phase: 'up', d, k, left,
+        oldVal, addVal, newVal: workArray[k],
+        currentD: d,
+        arraySnap: [...workArray], pseudo: 3,
+        explain: `A[${k}] = A[${k}] + A[${left}] = ${oldVal} + ${addVal} = <strong>${workArray[k]}</strong>` });
+    }
+  }
+
+  // Down-sweep
+  steps.push({ type: 'phase-announce', phase: 'down', pseudo: 4, currentD: logN - 1,
+    arraySnap: [...workArray],
+    explain: `<strong>Down-Sweep Phase</strong> — distributing prefix sums. Setting root A[${n-1}] = 0.` });
+
+  const savedRoot = workArray[n - 1];
+  workArray[n - 1] = 0;
+  steps.push({ type: 'set-root', savedRoot, arraySnap: [...workArray], pseudo: 5,
+    phase: 'down', currentD: logN - 1,
+    explain: `Set A[${n-1}] = 0 (identity). The old value ${savedRoot} is the total sum — we no longer need it here.` });
+
+  for (let d = logN - 1; d >= 0; d--) {
+    const stride = 1 << d;
+    const actives = [];
+    for (let k = stride * 2 - 1; k < n; k += stride * 2) actives.push(k);
+
+    steps.push({ type: 'round-announce', phase: 'down', d, actives, pseudo: 6, currentD: d,
+      arraySnap: [...workArray],
+      explain: `<strong>Down-Sweep Round d=${d}</strong> — stride ${stride}. ${actives.length} active position(s): [${actives.join(', ')}]` });
+
+    steps.push({ type: 'parallel-for', phase: 'down', d, actives, pseudo: 7, currentD: d,
+      arraySnap: [...workArray],
+      explain: `Parallel: ${actives.length} processor(s) activate simultaneously.` });
+
+    for (const k of actives) {
+      const left = k - stride;
+      const t    = workArray[left];
+      const par  = workArray[k];
+      workArray[left] = par;
+      workArray[k]    = par + t;
+      steps.push({ type: 'swap', phase: 'down', d, k, left,
+        temp: t, parent: par,
+        newLeft: workArray[left], newRight: workArray[k],
+        currentD: d,
+        arraySnap: [...workArray], pseudo: 8,
+        explain: `A[${left}] = A[${k}] = ${par}; &nbsp; A[${k}] = ${par} + ${t} = <strong>${workArray[k]}</strong>` });
+    }
+  }
+
+  // Final result
+  const exclusive = [...workArray];
+  const inclusive = origArray.map((v, i) => exclusive[i] + v);
+  steps.push({ type: 'done', exclusive, inclusive, arraySnap: [...workArray],
+    phase: 'done', currentD: logN, pseudo: 11,
+    explain: `<strong>Complete!</strong> Exclusive scan: [${exclusive.join(', ')}]. Inclusive: [${inclusive.join(', ')}]` });
+
+  document.getElementById('step-counter').textContent = `Step 0 / ${steps.length}`;
+  setStatus('ready');
+  document.getElementById('btn-step').disabled  = false;
+  document.getElementById('btn-play').disabled  = false;
+  document.getElementById('btn-pause').disabled = false;
+
+  // Render initial state (leaves only, no internal nodes yet)
+  workArray = [...origArray];
+  renderTree(workArray, [], [], 'idle', -1);
+  renderArrayView(workArray, [], []);
+}
+
+/* ════════════════════════════════════════════════════════════
+   6. STEP APPLICATION
+════════════════════════════════════════════════════════════════ */
+function applyStep(idx) {
+  const s = steps[idx];
+  if (!s) return;
+
+  document.getElementById('step-counter').textContent = `Step ${idx + 1} / ${steps.length}`;
+  document.getElementById('explanation').innerHTML = s.explain || '';
+  highlightPseudo(s.pseudo);
+
+  // Update stats
+  if (s.type === 'add') {
+    const adds = parseInt(document.getElementById('stat-adds').textContent) || 0;
+    document.getElementById('stat-adds').textContent = adds + 1;
+    document.getElementById('stat-phase').textContent = 'Up';
+    const logN = Math.log2(n);
+    document.getElementById('stat-round').textContent = `${s.d + 1} / ${2 * logN}`;
+  } else if (s.type === 'swap') {
+    const adds = parseInt(document.getElementById('stat-adds').textContent) || 0;
+    document.getElementById('stat-adds').textContent = adds + 1;
+    document.getElementById('stat-phase').textContent = 'Down';
+    const logN2 = Math.log2(n);
+    document.getElementById('stat-round').textContent = `${logN2 + (logN2 - s.d)} / ${2 * logN2}`;
+  } else if (s.type === 'phase-announce') {
+    document.getElementById('stat-phase').textContent = s.phase === 'up' ? 'Up' : 'Down';
+    document.getElementById('stat-round').textContent = '—';
+  }
+
+  // Render visualization
+  if (s.arraySnap) {
+    const active   = s.k != null ? [s.k, s.left != null ? s.left : s.k] : (s.actives || []);
+    const modified = s.type === 'add'  ? [s.k] :
+                     s.type === 'swap' ? [s.k, s.left] :
+                     s.type === 'set-root' ? [n-1] : [];
+    renderTree(s.arraySnap, active, modified, s.phase || 'idle', s.d != null ? s.d : s.currentD);
+    renderArrayView(s.arraySnap, active, modified);
+  }
+
+  if (s.type === 'done') {
+    renderCompaction(s.inclusive, s.exclusive);
+    setStatus('done');
+  }
+
+  // History
+  addHistory(idx + 1, s);
+}
+
+/* ════════════════════════════════════════════════════════════
+   7. TREE RENDERING — balanced layout, dynamic build
+════════════════════════════════════════════════════════════════ */
+
+/**
+ * Build a description of the implicit binary tree used by Blelloch scan.
+ *
+ * The tree has n leaves (the array elements).
+ * Internal nodes are identified by (level, index) where:
+ *   level 0 = leaves, level logN = root.
+ * At level d, the active "right-sibling" indices are:
+ *   k = 2^(d+1) - 1,  2^(d+1)*2 - 1,  …  (stride = 2^(d+1))
+ *
+ * We lay the tree out as a PROPER balanced binary tree:
+ *   - Leaves are evenly spaced across the full width.
+ *   - Each internal node is horizontally centered over its two children.
+ *   - Levels are evenly spaced vertically (root at top, leaves at bottom).
+ */
+function buildTreeLayout(W, H, logN) {
+  const MARGIN  = 32;
+  const usableW = Math.max(W - MARGIN * 2, 100);
+  const levelH  = logN > 0 ? (H - 60) / logN : 60;
+
+  const leafX = Array.from({length: n}, (_, i) =>
+    MARGIN + (i + 0.5) * (usableW / n)
+  );
+
+  const nodeX = [leafX.slice()];
+  for (let lv = 1; lv <= logN; lv++) {
+    nodeX[lv] = [];
+    const count = n >> lv;
+    for (let p = 0; p < count; p++) {
+      nodeX[lv][p] = (nodeX[lv-1][2*p] + nodeX[lv-1][2*p+1]) / 2;
+    }
+  }
+
+  const nodeY = level => 30 + (logN - level) * levelH;
+  return { nodeX, nodeY, leafX, levelH, MARGIN };
+}
+
+/**
+ * Map Blelloch algorithm index k at depth d to tree (level, pos).
+ * In Blelloch up-sweep at stride s=2^d:
+ *   active k = s*2-1, s*4-1, … (every 2s positions, 0-indexed)
+ * The internal node at (level=d+1, pos) corresponds to k = (pos+1)*2^(d+1) - 1
+ * i.e. pos = (k+1)/2^(d+1) - 1
+ */
+function blellochToTree(k, d) {
+  const level = d + 1;
+  const stride = 1 << (d + 1);
+  const pos   = Math.round((k + 1) / stride) - 1;
+  return { level, pos };
+}
+
+/**
+ * Determine which tree nodes are "visible" at the current animation step.
+ * During up-sweep at round d: reveal nodes at levels 1..d+1.
+ * During down-sweep: all nodes are visible (full tree already built).
+ * Before sweep starts: only leaves visible.
+ */
+function getVisibleLevels(phase, currentD, logN) {
+  if (phase === 'idle' || phase === undefined) return 0;
+  if (phase === 'up')   return Math.min(currentD + 1, logN);
+  if (phase === 'down') return logN;   // full tree always visible during down-sweep
+  if (phase === 'done') return logN;
+  return 0;
+}
+
+function renderTree(arr, activeIdxs, modifiedIdxs, phase, currentD) {
+  const svg = document.getElementById('tree-svg');
+  const placeholder = document.getElementById('tree-placeholder');
+  if (placeholder) placeholder.style.display = 'none';
+
+  const W    = Math.max((svg.parentElement ? svg.parentElement.clientWidth : 0) || 700, 300);
+  const logN = Math.log2(n);
+  if (!n || logN < 1) return;
+  const H    = 50 + logN * 76 + 50;
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('height', H);
+  svg.style.height = H + 'px';
+  svg.innerHTML = '';
+
+  const { nodeX, nodeY } = buildTreeLayout(W, H, logN);
+  const nodeR = Math.min(20, Math.max(14, ((nodeX[0][1] ?? nodeX[0][0] + 40) - nodeX[0][0]) * 0.36));
+  const visibleLevels = getVisibleLevels(phase, currentD != null ? currentD : -1, logN);
+
+  // ── Map Blelloch array indices → tree (level, pos) keys ──
+  // Use ONLY the exact currentD for the mapping — no guessing across all depths
+  const activeNodes   = new Set();
+  const modifiedNodes = new Set();
+
+  if (currentD != null && currentD >= 0) {
+    for (const k of activeIdxs) {
+      const { level, pos } = blellochToTree(k, currentD);
+      activeNodes.add(`${level},${pos}`);
+    }
+    for (const k of modifiedIdxs) {
+      const { level, pos } = blellochToTree(k, currentD);
+      modifiedNodes.add(`${level},${pos}`);
+    }
+  }
+
+  // ── Draw edges (only for visible internal levels) ──
+  for (let lv = 1; lv <= Math.min(visibleLevels, logN); lv++) {
+    const count = nodeX[lv].length;
+    for (let p = 0; p < count; p++) {
+      const px = nodeX[lv][p],  py = nodeY(lv);
+      const lx = nodeX[lv-1][2*p],   ly = nodeY(lv-1);
+      const rx = nodeX[lv-1][2*p+1], ry = nodeY(lv-1);
+
+      const nodeKey  = `${lv},${p}`;
+      const isActive = activeNodes.has(nodeKey);
+      const isMod    = modifiedNodes.has(nodeKey);
+
+      const edgeColor = isMod              ? '#ffa657'
+                      : isActive && phase === 'up'   ? '#58a6ff'
+                      : isActive && phase === 'down' ? '#3fb950'
+                      : '#30363d';
+      const edgeW = (isActive || isMod) ? 2 : 1.5;
+
+      for (const [cx, cy] of [[lx, ly], [rx, ry]]) {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', px); line.setAttribute('y1', py);
+        line.setAttribute('x2', cx); line.setAttribute('y2', cy);
+        line.setAttribute('stroke', edgeColor);
+        line.setAttribute('stroke-width', edgeW);
+        svg.appendChild(line);
+      }
+    }
+  }
+
+  // ── Leaves: always visible ──
+  for (let i = 0; i < n; i++) {
+    const cx  = nodeX[0][i];
+    const cy  = nodeY(0);
+    const key = `0,${i}`;
+
+    // Leaves are highlighted only during down-sweep (when they receive final values)
+    const isActivLeaf = phase === 'down' && activeIdxs.includes(i);
+    const isModLeaf   = phase === 'down' && modifiedIdxs.includes(i);
+
+    let fill   = '#1c2333', stroke = '#30363d', textC = '#e6edf3';
+    if (isModLeaf)    { fill = '#2e2416'; stroke = '#ffa657'; textC = '#fff'; }
+    else if (isActivLeaf) { fill = '#1f3a1f'; stroke = '#3fb950'; textC = '#fff'; }
+
+    drawNode(svg, cx, cy, nodeR, arr[i], fill, stroke, textC, `[${i}]`, nodeY(0) + nodeR + 14);
+  }
+
+  // ── Internal nodes (levels 1..visibleLevels) ──
+  for (let lv = 1; lv <= Math.min(visibleLevels, logN); lv++) {
+    const count = nodeX[lv].length;
+    for (let p = 0; p < count; p++) {
+      const cx  = nodeX[lv][p];
+      const cy  = nodeY(lv);
+      const key = `${lv},${p}`;
+
+      // Array index = right-most leaf of this node's subtree
+      const arrIdx = (p + 1) * (1 << lv) - 1;
+      const val    = arr[arrIdx];
+
+      const isActive = activeNodes.has(key);
+      const isMod    = modifiedNodes.has(key);
+
+      let fill   = '#161b22', stroke = '#21262d', textC = '#e6edf3';
+      if (isMod)                       { fill = '#2e2416'; stroke = '#ffa657'; textC = '#fff'; }
+      else if (isActive && phase === 'up')   { fill = '#1a2e40'; stroke = '#58a6ff'; textC = '#fff'; }
+      else if (isActive && phase === 'down') { fill = '#1f3a1f'; stroke = '#3fb950'; textC = '#fff'; }
+
+      const lbl = lv === logN ? 'root' : null;
+      drawNode(svg, cx, cy, nodeR, val, fill, stroke, textC, lbl, cy - nodeR - 8);
+    }
+  }
+
+  // ── Processor assignment labels — one per visible internal level ──
+  if ((phase === 'up' || phase === 'down' || phase === 'done') && visibleLevels > 0) {
+    const px = W - 6;
+
+    // Header label — above the topmost level row
+    const topLv = Math.min(visibleLevels, logN);
+    const hdr = document.createElementNS('http://www.w3.org/2000/svg','text');
+    hdr.setAttribute('x', px);
+    hdr.setAttribute('y', nodeY(topLv) - nodeR - 10);
+    hdr.setAttribute('text-anchor', 'end');
+    hdr.setAttribute('fill', '#484f58');
+    hdr.setAttribute('font-size', '8');
+    hdr.setAttribute('font-family', 'Segoe UI, sans-serif');
+    hdr.setAttribute('letter-spacing', '0.8');
+    hdr.textContent = 'PROCESSORS';
+    svg.appendChild(hdr);
+
+    // One row per visible level
+    for (let lv = topLv; lv >= 1; lv--) {
+      const procCount = n >> lv;
+      const cy = nodeY(lv);
+      const isCurrentLevel = (phase === 'up'   && lv === currentD + 1) ||
+                             (phase === 'down'  && lv === currentD + 1);
+      const labelColor = isCurrentLevel
+        ? (phase === 'up' ? '#58a6ff' : '#3fb950')
+        : '#484f58';
+      const weight = isCurrentLevel ? '700' : '400';
+
+      // Tick line
+      const tick = document.createElementNS('http://www.w3.org/2000/svg','line');
+      tick.setAttribute('x1', W - 56); tick.setAttribute('y1', cy);
+      tick.setAttribute('x2', W - 52); tick.setAttribute('y2', cy);
+      tick.setAttribute('stroke', labelColor); tick.setAttribute('stroke-width', isCurrentLevel ? '2' : '1');
+      svg.appendChild(tick);
+
+      // Label: "4 processors  d=0"
+      const procTxt = document.createElementNS('http://www.w3.org/2000/svg','text');
+      procTxt.setAttribute('x', px);
+      procTxt.setAttribute('y', cy + 4);
+      procTxt.setAttribute('text-anchor', 'end');
+      procTxt.setAttribute('fill', labelColor);
+      procTxt.setAttribute('font-size', '9');
+      procTxt.setAttribute('font-family', 'Segoe UI, sans-serif');
+      procTxt.setAttribute('font-weight', weight);
+      procTxt.textContent = `${procCount} processor${procCount > 1 ? 's' : ''}  (d=${lv-1})`;
+      svg.appendChild(procTxt);
+    }
+  }
+
+  // ── Phase label ──
+  const phaseLabel = document.createElementNS('http://www.w3.org/2000/svg','text');
+  phaseLabel.setAttribute('x', 12); phaseLabel.setAttribute('y', 18);
+  phaseLabel.setAttribute('fill',
+    phase === 'up' ? '#58a6ff' : phase === 'down' ? '#3fb950' : '#484f58');
+  phaseLabel.setAttribute('font-size', '11');
+  phaseLabel.setAttribute('font-family', 'Segoe UI, sans-serif');
+  phaseLabel.setAttribute('font-weight', '700');
+  phaseLabel.setAttribute('text-anchor', 'start');
+  phaseLabel.textContent =
+    phase === 'up'   ? '↑ UP-SWEEP — building partial sums bottom-up' :
+    phase === 'down' ? '↓ DOWN-SWEEP — distributing prefix sums top-down' :
+    phase === 'done' ? '✓ COMPLETE — exclusive prefix scan done' :
+    'Load an input and press Build Steps';
+  svg.appendChild(phaseLabel);
+}
+
+function drawNode(svg, cx, cy, r, val, fill, stroke, textColor, labelText, labelY) {
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+
+  const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', r);
+  circle.setAttribute('fill', fill); circle.setAttribute('stroke', stroke);
+  circle.setAttribute('stroke-width', stroke === '#30363d' || stroke === '#21262d' ? '1.5' : '2.5');
+  g.appendChild(circle);
+
+  const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+  txt.setAttribute('x', cx); txt.setAttribute('y', cy + 4);
+  txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('dominant-baseline', 'middle');
+  txt.setAttribute('fill', textColor);
+  txt.setAttribute('font-size', r >= 18 ? '13' : '11');
+  txt.setAttribute('font-family', 'Courier New'); txt.setAttribute('font-weight', '700');
+  txt.textContent = val !== undefined && val !== null ? String(val) : '—';
+  g.appendChild(txt);
+
+  if (labelText) {
+    const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x', cx); lbl.setAttribute('y', labelY);
+    lbl.setAttribute('text-anchor', 'middle');
+    lbl.setAttribute('fill', '#484f58'); lbl.setAttribute('font-size', '9');
+    lbl.textContent = labelText;
+    g.appendChild(lbl);
+  }
+
+  svg.appendChild(g);
+}
+
+/* ════════════════════════════════════════════════════════════
+   8. ARRAY VIEW RENDERING
+════════════════════════════════════════════════════════════════ */
+function renderArrayView(arr, activeIdxs, modifiedIdxs) {
+  const wrap = document.getElementById('array-view-wrap');
+  if (!wrap) return;
+
+  const makeCells = (vals, stateMap) => vals.map((v, i) => {
+    const cls = stateMap[i] || '';
+    return `<div class="array-cell">
+      <div class="array-cell__idx">[${i}]</div>
+      <div class="array-cell__val ${cls}">${v !== undefined ? v : '—'}</div>
+    </div>`;
+  }).join('');
+
+  const stateMap = {};
+  activeIdxs.forEach(i => { stateMap[i] = 'array-cell__val--active'; });
+  modifiedIdxs.forEach(i => { stateMap[i] = 'array-cell__val--modified'; });
+
+  wrap.innerHTML = `
+    <div class="array-row">
+      <div class="array-row-label">Original input</div>
+      <div class="array-cells">${makeCells(origArray, {})}</div>
+    </div>
+    <div class="array-row">
+      <div class="array-row-label">Current working array</div>
+      <div class="array-cells">${makeCells(arr, stateMap)}</div>
+    </div>`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   9. WORK ANALYSIS RENDERING
+════════════════════════════════════════════════════════════════ */
+function renderWorkAnalysis() {
+  if (!n) return;
+  const logN   = Math.log2(n);
+  const work   = 2 * (n - 1);
+  const depth  = 2 * logN;
+  const procs  = Math.ceil(n / logN);
+
+  const seqWork = n - 1;
+  const maxBar  = Math.max(work, seqWork) * 1.1;
+
+  document.getElementById('work-analysis').innerHTML = `
+    <div class="wa-grid">
+      <div class="wa-card">
+        <div class="wa-card__label">n (input size)</div>
+        <div class="wa-card__val">${n}</div>
+        <div class="wa-card__sub">elements</div>
+      </div>
+      <div class="wa-card">
+        <div class="wa-card__label">Total Work</div>
+        <div class="wa-card__val" style="color:var(--blue)">${work}</div>
+        <div class="wa-card__sub">additions = O(n)</div>
+      </div>
+      <div class="wa-card">
+        <div class="wa-card__label">Depth (rounds)</div>
+        <div class="wa-card__val" style="color:var(--green)">${depth}</div>
+        <div class="wa-card__sub">= 2 log₂${n} = O(log n)</div>
+      </div>
+      <div class="wa-card">
+        <div class="wa-card__label">Processors</div>
+        <div class="wa-card__val" style="color:var(--purple)">${procs}</div>
+        <div class="wa-card__sub">= n/log n (work-optimal)</div>
+      </div>
+    </div>`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   10. COMPACTION RENDERING
+════════════════════════════════════════════════════════════════ */
+function renderCompaction(inclusive, exclusive) {
+  const wrap = document.getElementById('compact-wrap');
+  if (!wrap) return;
+
+  const pred = getPredicateFn();
+  const predicateLabel = document.getElementById('inp-predicate').value.trim() || 'value > 0';
+
+  const flags   = origArray.map(v => pred(v) ? 1 : 0);
+  const exFlags = exclusiveScan(flags);
+  const output  = [];
+  flags.forEach((f, i) => { if (f) output[exFlags[i]] = origArray[i]; });
+
+  const cell = (v, cls, idx) => `
+    <div class="compact-cell">
+      <div class="compact-cell__idx">[${idx}]</div>
+      <div class="compact-cell__val ${cls}">${v}</div>
+    </div>`;
+
+  const arrowRow = flags.map((f, i) => {
+    if (!f) return `<div class="compact-arrow compact-arrow--none" style="width:42px">✕</div>`;
+    return `<div class="compact-arrow" style="width:42px">↓</div>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <div class="compact-section">
+      <div class="compact-section__title">Input array &nbsp;|&nbsp; Predicate: <strong style="color:var(--blue)">${predicateLabel}</strong></div>
+      <div class="compact-row">${origArray.map((v, i) => cell(v, flags[i] ? 'compact-cell__val--kept' : 'compact-cell__val--discard', i)).join('')}</div>
+    </div>
+    <div class="compact-section">
+      <div class="compact-section__title">Step 1 — Flag array (1 = keep, 0 = discard)</div>
+      <div class="compact-row">${flags.map((v, i) => cell(v, v ? 'compact-cell__val--flag1' : 'compact-cell__val--flag0', i)).join('')}</div>
+    </div>
+    <div class="compact-section">
+      <div class="compact-section__title">Step 2 — Exclusive prefix sum of flags (= output indices)</div>
+      <div class="compact-row">${exFlags.map((v, i) => cell(v, flags[i] ? 'compact-cell__val--idx' : 'compact-cell__val--flag0', i)).join('')}</div>
+    </div>
+    <div class="compact-section">
+      <div class="compact-section__title">Step 3 — Scatter kept elements to output positions</div>
+      <div class="compact-row">${arrowRow}</div>
+      <div class="compact-row" style="margin-top:4px">${output.map((v, i) => cell(v, 'compact-cell__val--out', i)).join('')}</div>
+    </div>
+    <div class="compact-info">
+      <strong>${output.length}</strong> of ${n} elements kept.
+      Each kept element independently writes to <code>output[exFlags[i]]</code> — all in parallel,
+      no conflicts, no sequential dependency. Work = O(n), depth = O(log n).
+    </div>`;
+}
+
+function exclusiveScan(arr) {
+  const res = [0];
+  for (let i = 1; i < arr.length; i++) res.push(res[i-1] + arr[i-1]);
+  return res;
+}
+
+/* ════════════════════════════════════════════════════════════
+   11. HISTORY
+════════════════════════════════════════════════════════════════ */
+let historyRows = [];
+
+function addHistory(num, s) {
+  const tbody = document.getElementById('history-body');
+  const phase = s.phase === 'up' ? '↑ Up' : s.phase === 'down' ? '↓ Down' : '—';
+  const d = s.d != null ? s.d : '—';
+  const k = s.k != null ? s.k : (s.actives ? s.actives.join(',') : '—');
+  const val = s.newVal != null ? s.newVal : (s.type === 'set-root' ? '0' : '—');
+  const action = s.type === 'add' ? `+${s.addVal}` :
+                 s.type === 'swap' ? 'swap' :
+                 s.type === 'set-root' ? 'root=0' :
+                 s.type === 'phase-announce' ? `Phase ${phase}` : s.type;
+
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${num}</td><td>${phase}</td><td>${d}</td><td>${k}</td><td>${val}</td><td>${action}</td>`;
+  tr.style.cursor = 'pointer';
+  tr.addEventListener('click', () => jumpTo(num - 1));
+  historyRows.push(tr);
+  if (historyRows.length > 30) { historyRows.shift(); tbody.removeChild(tbody.firstChild); }
+  tbody.appendChild(tr);
+  tbody.parentElement.scrollTop = tbody.parentElement.scrollHeight;
+}
+
+function jumpTo(targetIdx) {
+  pauseAnim();
+  stopAnim();
+  // Reset display without clearing steps array
+  stepIdx = 0;
+  workArray = [...origArray];
+  historyRows = [];
+  document.getElementById('stat-adds').textContent  = '0';
+  document.getElementById('stat-phase').textContent = '—';
+  document.getElementById('stat-round').textContent = '—';
+  document.getElementById('history-body').innerHTML  = '';
+  document.getElementById('step-counter').textContent = 'Step — / —';
+  document.getElementById('explanation').innerHTML =
+    'Press <strong>Build Steps</strong>, then <strong>Play</strong> or <strong>Step</strong>.';
+  document.querySelectorAll('.pseudo-line-i').forEach(el => el.classList.remove('active'));
+  // Replay up to target
+  for (let i = 0; i <= targetIdx; i++) applyStep(i);
+  stepIdx = targetIdx + 1;
+  document.getElementById('step-counter').textContent = `Step ${stepIdx} / ${steps.length}`;
+  setStatus(stepIdx >= steps.length ? 'done' : 'paused');
+}
+
+/* ════════════════════════════════════════════════════════════
+   12. PLAYBACK CONTROLS
+════════════════════════════════════════════════════════════════ */
+function stepFwd() {
+  if (!steps.length || stepIdx >= steps.length) return;
+  stopAnim();
+  applyStep(stepIdx++);
+  if (stepIdx >= steps.length) setStatus('done');
+  else setStatus('stepping');
+}
+
+function togglePlay() {
+  if (animTimer) { pauseAnim(); return; }
+  if (!steps.length || stepIdx >= steps.length) return;
+  setStatus('playing');
+  runNext();
+}
+
+function runNext() {
+  if (stepIdx >= steps.length) { setStatus('done'); stopAnim(); return; }
+  applyStep(stepIdx++);
+  const delay = 700 / speed;
+  animTimer = setTimeout(runNext, delay);
+}
+
+function pauseAnim() {
+  stopAnim();
+  if (steps.length && stepIdx >= steps.length) setStatus('done');
+  else if (steps.length) setStatus('paused');
+}
+
+function stopAnim() {
+  if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+}
+
+function updateSpeed() {
+  speed = parseFloat(document.getElementById('speed-slider').value);
+  document.getElementById('speed-label').textContent = speed + '×';
+}
+
+/* ════════════════════════════════════════════════════════════
+   13. RESET
+════════════════════════════════════════════════════════════════ */
+function resetState() {
+  stopAnim();
+  steps   = [];
+  stepIdx = 0;
+  workArray = [...origArray];
+  historyRows = [];
+
+  document.getElementById('stat-adds').textContent  = '0';
+  document.getElementById('stat-phase').textContent = '—';
+  document.getElementById('stat-round').textContent = '—';
+  document.getElementById('history-body').innerHTML  = '';
+  document.getElementById('step-counter').textContent = 'Step — / —';
+  document.getElementById('explanation').innerHTML =
+    'Press <strong>Build Steps</strong>, then <strong>Play</strong> or <strong>Step</strong>.';
+
+  document.getElementById('compact-wrap').innerHTML =
+    '<div class="compact-placeholder">Complete the scan to see compaction.</div>';
+  document.getElementById('array-view-wrap').innerHTML =
+    '<div class="array-placeholder">Build steps to see the array animate.</div>';
+
+  const svg = document.getElementById('tree-svg');
+  if (svg) svg.innerHTML = '';
+  const ph = document.getElementById('tree-placeholder');
+  if (ph) ph.style.display = 'flex';
+
+  document.querySelectorAll('.pseudo-line-i').forEach(el => el.classList.remove('active'));
+}
+
+function resetAll() {
+  resetState();
+  setStatus('idle');
+  document.getElementById('btn-step').disabled  = true;
+  document.getElementById('btn-play').disabled  = true;
+  document.getElementById('btn-pause').disabled = true;
+  document.getElementById('step-counter').textContent = 'Step — / —';
+}
+
+/* ════════════════════════════════════════════════════════════
+   14. STATUS & UI HELPERS
+════════════════════════════════════════════════════════════════ */
+const STATUS_MAP = {
+  idle:     'status--idle',
+  ready:    'status--ready',
+  playing:  'status--playing',
+  stepping: 'status--stepping',
+  paused:   'status--paused',
+  done:     'status--done'
+};
+const STATUS_DOTS = {
+  idle:     '○',
+  ready:    '●',
+  playing:  '▶',
+  stepping: '▶|',
+  paused:   '⏸',
+  done:     '✓'
+};
+const STATUS_HINTS = {
+  idle:     'Load a preset or input, then click Build Steps',
+  ready:    'Steps built — press Play or Step to begin',
+  playing:  'Animation running — press Pause to stop',
+  stepping: 'Stepping — press Play to animate or Step to advance',
+  paused:   'Paused — press Play to continue or Step to advance',
+  done:     'Complete — check Compaction tab for the application'
+};
+
+function setStatus(s) {
+  const el   = document.getElementById('status-badge');
+  const hint = document.getElementById('status-hint');
+  el.className   = 'status-badge ' + (STATUS_MAP[s] || STATUS_MAP.idle);
+  el.textContent = (STATUS_DOTS[s] || '○') + ' ' + s.toUpperCase();
+  if (hint) hint.textContent = STATUS_HINTS[s] || '';
+}
+
+function switchVizTab(paneId, btn) {
+  document.querySelectorAll('.viz-pane').forEach(p => p.classList.remove('viz-pane--active'));
+  document.querySelectorAll('.viz-tab').forEach(t => t.classList.remove('viz-tab--active'));
+  document.getElementById(paneId).classList.add('viz-pane--active');
+  btn.classList.add('viz-tab--active');
+}
+
+/* ════════════════════════════════════════════════════════════
+   15. COLLAPSIBLE LECTURE
+════════════════════════════════════════════════════════════════ */
+let lectureOpen = true;
+
+function toggleLecture() {
+  lectureOpen = !lectureOpen;
+  const body  = document.getElementById('lectureBody');
+  const icon  = document.getElementById('lectureToggleIcon');
+  const label = document.getElementById('lectureToggleLabel');
+  if (lectureOpen) {
+    body.style.maxHeight = body.scrollHeight + 'px';
+    body.style.opacity   = '1';
+    icon.textContent  = '▲';
+    label.textContent = 'Hide Educational Content';
+    setTimeout(() => { body.style.maxHeight = 'none'; }, 420);
+  } else {
+    body.style.maxHeight = body.scrollHeight + 'px';
+    requestAnimationFrame(() => {
+      body.style.maxHeight = '0px';
+      body.style.opacity   = '0';
+    });
+    icon.textContent  = '▼';
+    label.textContent = 'Show Educational Content';
+  }
+}
+
+window.addEventListener('load', () => {
+  const body = document.getElementById('lectureBody');
+  if (body) { body.style.maxHeight = 'none'; body.style.opacity = '1'; }
+});
+
+/* ════════════════════════════════════════════════════════════
+   16. STARTUP
+════════════════════════════════════════════════════════════════ */
+initPseudocode();
+setStatus('idle');
+document.getElementById('btn-step').disabled  = true;
+document.getElementById('btn-play').disabled  = true;
+document.getElementById('btn-pause').disabled = true;
+
+</script>
+</body>
+</html>

@@ -1,0 +1,4681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chinese Remainder Theorem — CLO-3</title>
+  <style>
+/* ════════════════════════════════════════════════════════════
+   VARIABLES & RESET
+════════════════════════════════════════════════════════════════ */
+:root {
+  --bg:          #0d1117;
+  --surface:     #161b22;
+  --surface2:    #1c2333;
+  --border:      #30363d;
+  --border-soft: #21262d;
+
+  --blue:        #58a6ff;
+  --blue-dim:    #1a2e40;
+  --green:       #3fb950;
+  --green-dim:   #1f3a1f;
+  --purple:      #d2a8ff;
+  --purple-dim:  #2d1b69;
+  --orange:      #ffa657;
+  --orange-dim:  #2e2416;
+  --red:         #ff7b72;
+
+  --text:        #e6edf3;
+  --text2:       #8b949e;
+  --text3:       #484f58;
+
+  --highlight:   rgba(56,139,253,0.15);
+  --active-line: rgba(56,139,253,0.25);
+  --font-mono:   'Courier New', Courier, monospace;
+  --radius:      8px;
+  --radius-lg:   12px;
+  --shadow:      0 4px 24px rgba(0,0,0,.55);
+  --shadow-sm:   0 2px 8px rgba(0,0,0,.4);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SITE HEADER
+════════════════════════════════════════════════════════════════ */
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+}
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 52px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+.site-header__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.2px;
+  flex: 1;
+}
+.site-header__right { color: var(--text2); font-size: 12px; }
+.site-header__ref {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+/* Badges */
+.badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 20px;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+.badge--course { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+.badge--clo    { background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple); }
+.badge--part   { background: var(--blue); color: #0d1117; }
+
+/* ════════════════════════════════════════════════════════════
+   PART SELECTOR
+════════════════════════════════════════════════════════════════ */
+.part-selector {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.part-selector__inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.part-selector__label {
+  font-size: 11px;
+  color: var(--text2);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+.part-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface2);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+}
+.part-tab:hover:not(.part-tab--disabled) {
+  border-color: var(--blue);
+}
+.part-tab--active {
+  border-color: var(--blue);
+  background: var(--blue-dim);
+}
+.part-tab--disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.part-tab__num {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--text2);
+}
+.part-tab--active .part-tab__num { color: var(--blue); }
+.part-tab__name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+.part-tab__clo {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text2);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.part-tab--active .part-tab__clo {
+  background: var(--purple-dim);
+  color: var(--purple);
+  border-color: var(--purple);
+}
+
+/* ════════════════════════════════════════════════════════════
+   COLLAPSIBLE LECTURE
+════════════════════════════════════════════════════════════════ */
+.lecture-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: var(--surface2);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  padding: 9px 24px;
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.lecture-toggle:hover { background: var(--surface); color: var(--text); }
+.lecture-body {
+  overflow: hidden;
+  transition: max-height 0.4s ease, opacity 0.3s ease;
+  opacity: 1;
+}
+
+/* ════════════════════════════════════════════════════════════
+   LECTURE SECTION
+════════════════════════════════════════════════════════════════ */
+.lecture {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px 40px;
+}
+
+/* ── Lecture Tabs ── */
+.lecture__tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 32px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lecture__tabs::-webkit-scrollbar { display: none; }
+
+.ltab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.ltab:hover { color: var(--text); }
+.ltab--active { color: var(--blue); border-bottom-color: var(--blue); }
+
+/* ── Section Visibility ── */
+.lecture__section { }
+.hidden { display: none; }
+
+/* ── Typography ── */
+.lecture__h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.lecture__h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 24px 0 10px;
+}
+.lecture__p {
+  color: var(--text);
+  line-height: 1.8;
+  margin-bottom: 16px;
+}
+.lecture__p strong { color: var(--blue); font-weight: 700; }
+.lecture__p em { color: var(--blue); font-style: normal; }
+/* Blue bold globally in all educational content areas */
+.step-item strong,
+.highlight-box strong,
+.formula-block__expr strong,
+.edu-text strong,
+.concept-box strong { color: var(--blue); font-weight: 700; }
+.lecture__p code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--orange);
+}
+
+/* ── Info Cards ── */
+.card-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.info-card {
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+.info-card--blue   { background: var(--blue-dim);   border-color: var(--blue); }
+.info-card--green  { background: var(--green-dim);  border-color: var(--green); }
+.info-card--purple { background: var(--purple-dim); border-color: var(--purple); }
+.info-card--orange { background: var(--orange-dim); border-color: var(--orange); }
+.info-card__icon  { font-size: 22px; margin-bottom: 6px; }
+.info-card__title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text); margin-bottom: 6px; }
+.info-card__val   { font-size: 16px; font-weight: 700; color: var(--text); font-family: var(--font-mono); }
+.info-card--blue   .info-card__val { color: var(--blue); }
+.info-card--green  .info-card__val { color: var(--green); }
+.info-card--purple .info-card__val { color: var(--purple); }
+.info-card--orange .info-card__val { color: var(--orange); }
+.info-card__note  { font-size: 10px; color: var(--text); margin-top: 4px; opacity: 0.75; }
+
+/* ── Highlight Boxes ── */
+.highlight-box {
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin: 20px 0;
+  font-size: 13px;
+  line-height: 1.7;
+  position: relative;
+  padding-left: 52px;
+}
+.highlight-box--blue   { background: var(--blue-dim);   border: 1px solid var(--blue);   color: var(--text); }
+.highlight-box--green  { background: var(--green-dim);  border: 1px solid var(--green);  color: var(--text); }
+.highlight-box--orange { background: var(--orange-dim); border: 1px solid var(--orange); color: var(--text); }
+.highlight-box__label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 6px;
+}
+.highlight-box--blue   .highlight-box__label { color: var(--blue); }
+.highlight-box--green  .highlight-box__label { color: var(--green); }
+.highlight-box--orange .highlight-box__label { color: var(--orange); }
+
+/* ── Formula Blocks ── */
+.formula-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+.formula-block--large { padding: 18px 22px; }
+.formula-block__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--blue);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.formula-block__expr {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text);
+}
+.formula-block__note { color: var(--text2); font-size: 12px; display: block; margin-top: 6px; }
+
+/* ── Table Explainer ── */
+.table-explainer { margin: 20px 0; }
+.table-explainer__title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text2);
+  margin-bottom: 10px;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.data-table th {
+  background: var(--surface);
+  color: var(--text2);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+.data-table td {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  text-align: center;
+  color: var(--text);
+}
+.data-table tr:nth-child(even) td { background: var(--surface); }
+
+/* ── Three Tables Block ── */
+.three-tables {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+.three-tables__item {
+  border-radius: var(--radius);
+  padding: 16px;
+  border: 1px solid var(--border);
+}
+.three-tables__item--blue   { background: var(--blue-dim);   border-color: var(--blue); }
+.three-tables__item--green  { background: var(--green-dim);  border-color: var(--green); }
+.three-tables__item--purple { background: var(--purple-dim); border-color: var(--purple); }
+.three-tables__name {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.three-tables__item--blue   .three-tables__name { color: var(--blue); }
+.three-tables__item--green  .three-tables__name { color: var(--green); }
+.three-tables__item--purple .three-tables__name { color: var(--purple); }
+.three-tables__desc { font-size: 12px; color: var(--text); line-height: 1.6; }
+
+/* ── Worked Example ── */
+.worked-setup {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 24px;
+}
+.worked-setup__block { }
+.worked-setup__title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text2);
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.worked-setup__row { display: flex; gap: 10px; flex-wrap: wrap; }
+.wkey {
+  background: var(--blue-dim);
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+}
+.wval {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--orange);
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.wval--dim { color: var(--text2); }
+
+.step-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.step-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 12px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.9;
+}
+.step-val { color: var(--orange); font-weight: 700; }
+.step-val--opt { color: var(--green); font-weight: 700; font-size: 14px; }
+
+/* ── Pseudocode (lecture) ── */
+.pseudo-full {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  margin-bottom: 24px;
+}
+.pseudo-full__header {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.pseudo-full__body { padding: 8px 0; }
+.pline {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  padding: 4px 16px 4px 0;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-radius: 4px;
+}
+.pline:hover { background: var(--highlight); }
+.pline:hover .ptip { display: block; }
+.pline--blank { height: 8px; }
+.pln {
+  color: var(--text3);
+  text-align: right;
+  padding-right: 12px;
+  user-select: none;
+  font-size: 11px;
+  line-height: 22px;
+}
+.pcode { color: var(--text); white-space: pre; line-height: 22px; }
+.pkw  { color: var(--purple); }
+.pcm  { color: var(--text3); }
+.ptip {
+  display: none;
+  position: absolute;
+  left: 32px;
+  top: calc(100% + 2px);
+  z-index: 200;
+  background: var(--surface);
+  border: 1px solid var(--blue);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  font-size: 12px;
+  color: var(--text);
+  width: calc(100% - 32px);
+  max-width: 600px;
+  white-space: normal;
+  line-height: 1.6;
+  pointer-events: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+.ptip::before {
+  content: '▸ ';
+  color: var(--blue);
+  font-weight: 700;
+}
+
+/* ── Complexity Grid ── */
+.complexity-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+.complexity-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+}
+.complexity-item--total {
+  background: var(--blue-dim);
+  border-color: var(--blue);
+}
+.complexity-item__label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.complexity-item__val   { font-size: 18px; font-weight: 700; font-family: var(--font-mono); color: var(--text); }
+.complexity-item--total .complexity-item__val { color: var(--blue); }
+.complexity-item__note  { font-size: 10px; color: var(--text2); margin-top: 4px; }
+
+/* ── Strategy Comparison Table ── */
+.strategy-table-wrap {
+  overflow-x: auto;
+  margin: 16px 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.strategy-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.strategy-table th,
+.strategy-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  text-align: left;
+  color: var(--text);
+}
+.strategy-table th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  background: var(--surface2);
+  border-bottom: 2px solid var(--border);
+}
+.strategy-table tbody tr:last-child td { border-bottom: none; }
+.strategy-table tbody tr:hover td { background: var(--highlight); }
+.strategy-table td strong { color: var(--blue); }
+.strategy-table td em { color: var(--text2); font-style: italic; }
+
+.strategy-table__label {
+  font-weight: 700;
+  color: var(--text2);
+  font-size: 12px;
+  white-space: nowrap;
+  background: var(--surface);
+  width: 160px;
+}
+/* Column header accent colors */
+.sth--bal   { color: var(--orange); border-bottom-color: var(--orange) !important; }
+.sth--greed { color: var(--purple); border-bottom-color: var(--purple) !important; }
+.sth--opt   { color: var(--green);  border-bottom-color: var(--green)  !important; }
+
+/* Yes / No / Partial tags */
+.stag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.stag--yes     { background: var(--green-dim);  color: var(--green);  border: 1px solid var(--green); }
+.stag--no      { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange); }
+.stag--partial { background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple); }
+.reconstruction-trace {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+}
+.rtrace-step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.rtrace-step--left  { border-left: 3px solid var(--green); }
+.rtrace-step--right { border-left: 3px solid var(--purple); }
+.rtrace-call {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.rtrace-step--left  .rtrace-call { color: var(--green); }
+.rtrace-step--right .rtrace-call { color: var(--purple); }
+.rtrace-body {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.rtrace-line {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.7;
+}
+.rtrace-line strong { color: var(--blue); }
+.rtrace-key  { color: var(--blue);   font-weight: 700; }
+.rtrace-null { color: var(--orange); font-style: italic; }
+.rtrace-result {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--green);
+  font-weight: 700;
+}
+.rtrace-result strong { color: var(--green); }
+.rtrace-children {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-left: 28px;
+}
+
+/* ── Tree Diagram ── */
+.tree-diagram-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin: 16px 0;
+}
+.tree-diagram-svg {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  margin: 24px auto 0;
+}
+
+/* Cost breakdown table */
+.tree-cost-breakdown {
+  border-top: 1px solid var(--border);
+  padding: 18px 24px 20px;
+  background: var(--surface2);
+}
+.tcb-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text2);
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.tcb-formula { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.tcb-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.tcb-lhs  { color: var(--blue); font-weight: 700; min-width: 60px; }
+.tcb-eq   { color: var(--text2); }
+.tcb-rhs  { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.tcb-op   { color: var(--text2); }
+.tcb-term { padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+.tcb-term--root  { background: var(--blue-dim);   color: var(--blue);   border: 1px solid var(--blue); }
+.tcb-term--leaf  { background: var(--green-dim);  color: var(--green);  border: 1px solid var(--green); }
+.tcb-term--dummy { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange); }
+.tcb-result {
+  color: var(--green);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 2px 10px;
+  background: var(--green-dim);
+  border: 1px solid var(--green);
+  border-radius: 6px;
+}
+.tcb-legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.tcb-legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); }
+.tcb-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.tcb-dot--root  { background: var(--blue);   }
+.tcb-dot--leaf  { background: var(--green);  }
+.tcb-dot--dummy { background: var(--orange); }
+
+@media (max-width: 700px) {
+  .rtrace-children { grid-template-columns: 1fr; }
+}
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--surface2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 0;
+  text-align: center;
+  justify-content: center;
+}
+.section-divider__label {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text2);
+}
+
+/* ════════════════════════════════════════════════════════════
+   TOOL HEADER
+════════════════════════════════════════════════════════════════ */
+.tool-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.tool-header__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.tool-header__sub {
+  font-size: 12px;
+  color: var(--text2);
+}
+
+/* ════════════════════════════════════════════════════════════
+   TOOL LAYOUT (two-column interactive)
+════════════════════════════════════════════════════════════════ */
+.tool-layout {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  height: calc(100vh - 49px - 44px - 51px); /* full-ish height below header */
+  min-height: 600px;
+  overflow: hidden;
+}
+
+/* ════════════════════════════════════════════════════════════
+   LEFT PANEL
+════════════════════════════════════════════════════════════════ */
+.left-panel {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.panel-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--text2);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+/* Input */
+.input-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 9px; }
+.input-row label { font-size: 12px; color: var(--text2); }
+.input-row input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  width: 100%;
+  transition: border-color 0.2s;
+}
+.input-row input:focus { outline: none; border-color: var(--blue); }
+.input-note { font-size: 11px; color: var(--text3); }
+.input-error { color: var(--red); font-size: 11px; margin-top: 5px; display: none; }
+
+/* Presets */
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn-preset {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-preset:hover { border-color: var(--blue); color: var(--blue); }
+
+/* Speed */
+.speed-row { display: flex; align-items: center; gap: 10px; }
+.speed-row label { font-size: 11px; color: var(--text2); white-space: nowrap; }
+.speed-row input[type=range] { flex: 1; accent-color: var(--blue); cursor: pointer; }
+.speed-val { font-size: 12px; color: var(--blue); font-family: var(--font-mono); min-width: 30px; }
+
+/* Buttons */
+.controls { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn {
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn--primary   { background: var(--blue);    color: #0d1117; }
+.btn--secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn--danger    { background: #da3633;         color: #fff; }
+.btn--primary:not(:disabled):hover   { background: #79c0ff; }
+.btn--secondary:not(:disabled):hover { border-color: var(--blue); color: var(--blue); }
+.btn--danger:not(:disabled):hover    { background: #f85149; }
+
+/* Status */
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.status-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+.status--idle    { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+.status--ready   { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+.status--playing { background: var(--blue-dim);  color: var(--blue);  border: 1px solid var(--blue); animation: status-pulse 1.4s ease-in-out infinite; }
+.status--paused  { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange); }
+.status--done    { background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple); }
+
+@keyframes status-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(88,166,255,0.4); }
+  50%       { opacity: 0.85; box-shadow: 0 0 0 4px rgba(88,166,255,0); }
+}
+.step-counter { font-size: 12px; color: var(--text); font-family: var(--font-mono); }
+.status-hint {
+  font-size: 10px;
+  color: var(--text2);
+  margin-top: 5px;
+  padding: 0 2px;
+  font-style: italic;
+  min-height: 14px;
+  transition: color 0.2s;
+}
+
+/* Explanation */
+.explanation-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  min-height: 58px;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+.stat-label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-val   { font-size: 20px; font-weight: 700; font-family: var(--font-mono); }
+.stat-val--blue   { color: var(--blue); }
+.stat-val--green  { color: var(--green); }
+.stat-val--orange { color: var(--orange); }
+.stat-val--purple { color: var(--purple); }
+
+/* Pseudocode (interactive, left panel) */
+.pseudocode-block {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.pseudo-line-i {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+  position: relative;
+}
+.pseudo-line-i:hover { background: var(--highlight); }
+.pseudo-line-i.active {
+  background: var(--active-line) !important;
+  border-left: 3px solid var(--blue);
+  padding-left: 7px;
+}
+.pseudo-line-i .ilnum { color: var(--text3); min-width: 16px; user-select: none; font-size: 10px; padding-top: 1px; }
+.pseudo-line-i .ilcode { color: var(--text); white-space: pre; }
+.pseudo-line-i .iltip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 2px);
+  z-index: 300;
+  background: var(--surface2);
+  border: 1px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-size: 11px;
+  color: var(--text);
+  width: 100%;
+  min-width: 220px;
+  white-space: normal;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  line-height: 1.5;
+}
+.pseudo-line-i:hover .iltip { display: block; }
+/* Add a small arrow indicator */
+.pseudo-line-i .iltip::before {
+  content: '▸ ';
+  color: var(--blue);
+  font-size: 10px;
+}
+
+/* History */
+.history-wrap {
+  max-height: 180px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.history-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.history-table th {
+  background: var(--bg);
+  color: var(--text2);
+  padding: 4px 7px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  position: sticky; top: 0;
+}
+.history-table td { padding: 4px 7px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
+.history-table tr:hover td { background: var(--highlight); color: var(--text); cursor: pointer; }
+.history-table tr.hist-current td { background: var(--active-line); color: var(--text); }
+
+/* ════════════════════════════════════════════════════════════
+   RIGHT PANEL
+════════════════════════════════════════════════════════════════ */
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* Viz tabs */
+.viz-tab-bar {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 14px;
+}
+.viz-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.viz-tab:hover { color: var(--text); }
+.viz-tab--active { color: var(--blue); border-bottom-color: var(--blue); }
+
+/* Legend */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text2);
+}
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.ldot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.ldot--current   { background: #388bfd; }
+.ldot--filled    { background: var(--blue-dim); border: 1px solid var(--blue); }
+.ldot--candidate { background: var(--orange-dim); border: 1px solid var(--orange); }
+.ldot--optimal   { background: var(--green-dim); border: 1px solid var(--green); }
+
+/* Viz panes */
+.viz-pane { display: none; flex: 1; overflow: auto; padding: 16px; flex-direction: column; gap: 0; }
+.viz-pane--active { display: flex; flex-direction: column; gap: 0; }
+.viz-section-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text2);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.viz-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Live BST (top of DP Tables pane) */
+.live-bst-wrap {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: 240px;
+  margin-bottom: 4px;
+  overflow: visible;
+  transition: height 0.3s ease, min-height 0.3s ease;
+}
+.live-bst-svg {
+  display: block;
+  width: 100%;
+  min-height: 240px;
+}
+.live-bst-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text3);
+  font-size: 12px;
+  pointer-events: none;
+}
+.live-bst-placeholder.hidden { display: none; }
+
+/* Three tables side by side */
+.tables-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.table-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.table-col__label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  padding: 5px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-bottom: none;
+}
+.table-col .table-scroll {
+  border-radius: 0 0 var(--radius) var(--radius);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+}
+/* Make table cells smaller when 3-up */
+.tables-row .dp-tbl td,
+.tables-row .dp-tbl th { min-width: 38px; padding: 4px 6px; font-size: 11px; }
+
+/* DP Tables */
+.table-scroll { overflow-x: auto; margin-bottom: 4px; }
+.table-placeholder { color: var(--text3); font-size: 12px; padding: 18px 8px; }
+.dp-tbl { border-collapse: collapse; font-family: var(--font-mono); font-size: 12px; }
+.dp-tbl th {
+  background: var(--surface);
+  color: var(--text2);
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 11px;
+}
+.dp-tbl td {
+  border: 1px solid var(--border);
+  text-align: center;
+  padding: 5px 10px;
+  min-width: 54px;
+  transition: background 0.25s, color 0.25s;
+  font-size: 12px;
+}
+.dp-tbl td.empty     { color: var(--text3); }
+.dp-tbl td.hdr       { background: var(--surface); color: var(--text2); font-size: 11px; }
+.dp-tbl td.filled    { background: var(--blue-dim); color: var(--blue); }
+.dp-tbl td.current   { background: rgba(56,139,253,0.45); color: #fff; border-color: var(--blue); font-weight: 700; }
+.dp-tbl td.candidate { background: var(--orange-dim); color: var(--orange); }
+.dp-tbl td.optimal   { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+
+/* BST SVG */
+.bst-svg {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: block;
+}
+.bst-svg--small { margin-bottom: 0; }
+
+/* Comparison */
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.cmp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+  transition: border-color 0.3s;
+}
+.cmp-card.winner { border-color: var(--green); }
+.cmp-card__title  { font-size: 11px; color: var(--text); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; margin-bottom: 10px; }
+.cmp-card__cost   { font-size: 28px; font-weight: 700; font-family: var(--font-mono); }
+.cmp-card__cost--blue   { color: var(--blue); }
+.cmp-card__cost--orange { color: var(--orange); }
+.cmp-card__cost--purple { color: var(--purple); }
+.cmp-card__note   { font-size: 10px; color: var(--text2); margin-top: 5px; }
+.cmp-badge { display: inline-block; margin-top: 8px; font-size: 10px; font-weight: 700; color: var(--green); background: var(--green-dim); border-radius: 20px; padding: 2px 10px; border: 1px solid var(--green); }
+
+/* Cost bar chart */
+.cost-bar-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cost-bar-row { display: flex; align-items: center; gap: 10px; }
+.cost-bar-label { font-size: 11px; color: var(--text2); min-width: 80px; text-align: right; }
+.cost-bar-track { flex: 1; background: var(--surface2); border-radius: 4px; height: 22px; overflow: hidden; }
+.cost-bar { height: 100%; border-radius: 4px; transition: width 0.6s ease; min-width: 4px; }
+.cost-bar--opt   { background: var(--blue); }
+.cost-bar--bal   { background: var(--orange); }
+.cost-bar--greed { background: var(--purple); }
+.cost-bar-val { font-size: 12px; font-family: var(--font-mono); color: var(--text); min-width: 54px; }
+
+/* Catalan vs DP */
+.catalan-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.catalan-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-bottom: 14px; }
+.catalan-col { text-align: center; padding: 12px; border-radius: var(--radius); }
+.catalan-col--brute { background: var(--purple-dim); border: 1px solid var(--purple); }
+.catalan-col--dp    { background: var(--green-dim);  border: 1px solid var(--green); }
+.catalan-col--vs    { text-align: center; }
+.catalan-col__icon   { font-size: 20px; margin-bottom: 4px; }
+.catalan-col__label  { font-size: 11px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 2px; }
+.catalan-col__sub    { font-size: 10px; color: var(--text2); margin-bottom: 8px; }
+.catalan-col__formula{ font-family: var(--font-mono); font-size: 11px; color: var(--text2); margin-bottom: 8px; }
+.catalan-col__val    { font-size: 26px; font-weight: 700; font-family: var(--font-mono); color: var(--purple); }
+.catalan-col__val--green { color: var(--green); }
+.catalan-col__growth { font-size: 11px; color: var(--text2); margin-top: 4px; font-family: var(--font-mono); }
+.catalan-vs-label { font-size: 22px; font-weight: 700; color: var(--orange); margin-bottom: 6px; }
+.catalan-vs-arrow { font-size: 18px; color: var(--text2); margin-bottom: 6px; }
+.catalan-vs-note  { font-size: 11px; color: var(--text); line-height: 1.5; }
+.catalan-scale-row { border-top: 1px solid var(--border); padding-top: 10px; }
+.catalan-scale-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text2); margin-bottom: 8px; font-weight: 700; }
+.catalan-scale-items { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+.catalan-scale-item { background: var(--surface2); border-radius: 6px; padding: 8px 6px; text-align: center; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px; }
+.csi-n   { font-size: 11px; font-weight: 700; color: var(--blue); font-family: var(--font-mono); }
+.csi-cat { font-size: 10px; color: var(--purple); }
+.csi-dp  { font-size: 10px; color: var(--green); }
+
+/* Three comparison trees */
+.compare-trees { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.compare-tree-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: visible; }
+.compare-tree-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; padding: 7px 12px; background: var(--surface2); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.compare-tree-title--opt   { color: var(--blue); }
+.compare-tree-title--bal   { color: var(--orange); }
+.compare-tree-title--greed { color: var(--purple); }
+.cmp-tree-svg { display: block; width: 100%; }
+
+/* ════════════════════════════════════════════════════════════
+   RESPONSIVE
+════════════════════════════════════════════════════════════════ */
+@media (max-width: 1100px) {
+  .card-row { grid-template-columns: repeat(2, 1fr); }
+  .complexity-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 980px) {
+  .tool-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
+  }
+  .left-panel   { height: auto; overflow-y: visible; }
+  .right-panel  { min-height: 600px; height: 600px; }
+  .three-tables { grid-template-columns: 1fr; }
+  .compare-grid { grid-template-columns: 1fr; }
+  .compare-trees { grid-template-columns: 1fr; }
+  .catalan-row { grid-template-columns: 1fr; }
+  .catalan-scale-items { grid-template-columns: repeat(2,1fr); }
+}
+
+@media (max-width: 640px) {
+  .lecture { padding: 20px 16px; }
+  .card-row { grid-template-columns: 1fr 1fr; }
+  .worked-setup { flex-direction: column; gap: 16px; }
+  .tool-header { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   PART 3 — CRT VISUALIZATION
+════════════════════════════════════════════════════════════════ */
+
+/* Shared tag styles reused from prefix */
+.stag { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700; }
+.stag--yes     { background:var(--green-dim);  color:var(--green);  border:1px solid var(--green); }
+.stag--no      { background:var(--orange-dim); color:var(--orange); border:1px solid var(--orange); }
+.stag--partial { background:var(--purple-dim); color:var(--purple); border:1px solid var(--purple); }
+.sth { font-weight:700; }
+.sth--bal   { color:var(--orange); border-bottom-color:var(--orange)!important; }
+.sth--greed { color:var(--purple); border-bottom-color:var(--purple)!important; }
+.sth--opt   { color:var(--green);  border-bottom-color:var(--green)!important; }
+
+/* Placeholder */
+.crt-placeholder {
+  color: var(--text2);
+  font-size: 13px;
+  padding: 32px;
+  text-align: center;
+}
+
+/* ── CRT Construction Table ── */
+.crt-table-outer {
+  overflow-x: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.crt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.crt-table th {
+  background: var(--surface2);
+  color: var(--text2);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0.7px;
+  padding: 10px 14px;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+}
+.crt-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  vertical-align: middle;
+  transition: background 0.25s, color 0.25s;
+}
+.crt-table tbody tr:last-child td { border-bottom: none; }
+.crt-table td.empty { color: var(--text3); }
+.crt-table td.active { background: rgba(88,166,255,0.12); color: var(--blue); font-weight: 700; }
+.crt-table td.done   { background: rgba(63,185,80,0.08);  color: var(--green); }
+.crt-table td.verify-ok { background: rgba(63,185,80,0.15); color: var(--green); font-weight:700; }
+
+/* ── Sum row ── */
+.crt-sum-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.crt-sum-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:6px; }
+.crt-sum-term {
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  transition: background 0.25s, color 0.25s;
+}
+.crt-sum-term--active { background: var(--blue-dim);   color: var(--blue);   border-color: var(--blue); }
+.crt-sum-term--done   { background: var(--green-dim);  color: var(--green);  border-color: var(--green); }
+.crt-sum-term--result { background: var(--orange-dim); color: var(--orange); border-color: var(--orange); font-size:15px; }
+.crt-sum-op { color: var(--text2); font-size:16px; }
+
+/* ── Verify grid ── */
+.verify-grid {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.verify-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  min-width: 140px;
+  transition: background 0.25s, border-color 0.25s;
+}
+.verify-card--ok { background: var(--green-dim); border-color: var(--green); }
+.verify-card__eq  { font-family: var(--font-mono); font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+.verify-card__val { font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: var(--text); }
+.verify-card--ok .verify-card__val { color: var(--green); }
+.verify-card__check { font-size: 11px; color: var(--text3); margin-top: 3px; }
+.verify-card--ok .verify-card__check { color: var(--green); font-weight: 700; }
+
+/* ── Number Lines ── */
+.numline-section { margin-bottom: 20px; }
+.numline-label {
+  font-size: 11px;
+  color: var(--text2);
+  font-weight: 700;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.numline-track {
+  position: relative;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.numline-bar {
+  position: absolute;
+  left: 0; right: 0;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+}
+.numline-tick {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+.numline-tick__mark {
+  width: 2px;
+  height: 12px;
+  background: var(--text3);
+  border-radius: 1px;
+}
+.numline-tick__label {
+  font-size: 9px;
+  color: var(--text3);
+  margin-top: 3px;
+  font-family: var(--font-mono);
+}
+.numline-tick--residue .numline-tick__mark { background: var(--blue); width: 3px; height: 16px; }
+.numline-tick--residue .numline-tick__label { color: var(--blue); font-weight: 700; }
+.numline-tick--solution .numline-tick__mark { background: var(--green); width: 4px; height: 20px; }
+.numline-tick--solution .numline-tick__label { color: var(--green); font-weight: 700; font-size:10px; }
+.numline-dot {
+  position: absolute;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  border: 2px solid var(--bg);
+  transition: left 0.4s ease;
+}
+.numline-dot--residue  { background: var(--blue); }
+.numline-dot--solution { background: var(--green); width:18px; height:18px; }
+.numline-modgroup {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+  margin-bottom: 4px;
+}
+.numline-congruence-cell {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text3);
+}
+.numline-congruence-cell--match {
+  background: var(--blue-dim); color: var(--blue); border-color: var(--blue);
+}
+.numline-congruence-cell--solution {
+  background: var(--green-dim); color: var(--green); border-color: var(--green); font-weight:700;
+}
+
+/* ── Extended Euclidean trace ── */
+.euclid-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.euclid-block__header {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 9px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--purple);
+  font-family: var(--font-mono);
+}
+.euclid-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+.euclid-table th {
+  background: var(--surface2);
+  color: var(--text2);
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+.euclid-table td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  color: var(--text);
+  transition: background 0.2s;
+}
+.euclid-table tbody tr:last-child td { border-bottom: none; }
+.euclid-table tr.euclid-active td { background: rgba(88,166,255,0.12); color: var(--blue); font-weight:700; }
+.euclid-table tr.euclid-done   td { background: rgba(63,185,80,0.07); }
+.euclid-result {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--green);
+  font-family: var(--font-mono);
+  border-top: 1px solid var(--border);
+  background: var(--green-dim);
+}
+
+/* ── RSA Demo ── */
+.rsa-section { margin-bottom: 20px; }
+.rsa-section__title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text2);
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.rsa-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.rsa-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.rsa-card--p { border-color: var(--blue); }
+.rsa-card--q { border-color: var(--purple); }
+.rsa-card--combined { border-color: var(--green); background: var(--green-dim); grid-column: span 2; }
+.rsa-card__label { font-size: 10px; text-transform: uppercase; letter-spacing:0.6px; color: var(--text2); margin-bottom: 8px; font-weight:700; }
+.rsa-card--p .rsa-card__label { color: var(--blue); }
+.rsa-card--q .rsa-card__label { color: var(--purple); }
+.rsa-card--combined .rsa-card__label { color: var(--green); }
+.rsa-card__expr { font-family: var(--font-mono); font-size: 13px; color: var(--text); line-height:1.8; }
+.rsa-card__result { font-family: var(--font-mono); font-size: 20px; font-weight:700; color: var(--orange); margin-top: 6px; }
+.rsa-card--combined .rsa-card__result { color: var(--green); }
+.rsa-speedup-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-top: 10px;
+}
+.rsa-speedup-bar__title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:var(--text2); margin-bottom:10px; }
+.rsa-bar-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.rsa-bar-label { font-size:11px; color:var(--text2); min-width:120px; }
+.rsa-bar-track { flex:1; background:var(--surface2); border-radius:4px; height:20px; overflow:hidden; }
+.rsa-bar-fill  { height:100%; border-radius:4px; transition: width 0.5s ease; display:flex; align-items:center; padding-left:8px; font-size:10px; color:var(--bg); font-weight:700; }
+.rsa-bar-fill--naive { background: var(--orange); }
+.rsa-bar-fill--crt   { background: var(--green); }
+
+@media (max-width: 700px) {
+  .rsa-grid { grid-template-columns: 1fr; }
+  .rsa-card--combined { grid-column: span 1; }
+  .crt-sum-row { flex-direction: column; }
+}
+
+/* ── Formula Table — aligned two-column layout for formulas ── */
+.formula-table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 4px;
+}
+.formula-table tr {
+  border-bottom: 1px solid var(--border-soft);
+}
+.formula-table tr:last-child { border-bottom: none; }
+.formula-table__expr {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  padding: 7px 20px 7px 0;
+  white-space: nowrap;
+  vertical-align: middle;
+  width: 1%;
+}
+.formula-table__desc {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text2);
+  padding: 7px 0;
+  vertical-align: middle;
+}
+
+/* ── Extended Euclidean code block ── */
+.euclid-code-block {
+  margin-top: 6px;
+}
+.euclid-code-goal {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--blue);
+  font-weight: 700;
+  padding: 6px 0 8px;
+}
+.euclid-code-divider {
+  border-top: 1px solid var(--border);
+  margin: 6px 0;
+}
+.euclid-code-result {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--green);
+  padding: 6px 0 2px;
+}
+
+/* ════════════════════════════════════════════════════════════
+   WORKED EXAMPLE — Redesigned Components
+════════════════════════════════════════════════════════════════ */
+
+/* Problem banner */
+.we-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--blue);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  margin-bottom: 28px;
+}
+.we-banner__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text2);
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.we-banner__eqs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.we-banner__eq {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 8px 18px;
+  border-radius: var(--radius);
+  border: 2px solid;
+}
+.we-banner__eq strong { font-weight: 900; font-size: 17px; }
+.we-banner__eq--1 { background: var(--blue-dim);   color: var(--blue);   border-color: var(--blue); }
+.we-banner__eq--2 { background: var(--purple-dim); color: var(--purple); border-color: var(--purple); }
+.we-banner__eq--3 { background: var(--orange-dim); color: var(--orange); border-color: var(--orange); }
+.we-banner__sep { color: var(--text3); font-size: 12px; font-weight: 600; }
+.we-banner__plain { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+/* Step wrapper */
+.we-step {
+  margin-bottom: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.we-step__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface2);
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.we-step__num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: var(--blue);
+  color: var(--bg);
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.we-step__title { font-size: 14px; font-weight: 700; color: var(--text); }
+.we-step__body  { padding: 18px 20px; background: var(--surface); }
+.we-step__text  { font-size: 13px; color: var(--text); line-height: 1.75; margin-bottom: 14px; }
+.we-step__text strong { color: var(--blue); }
+.we-step__note  { font-size: 12px; color: var(--text2); margin-top: 10px; font-style: italic; }
+
+/* Step 1 calc */
+.we-calc {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+  margin: 10px 0;
+  font-family: var(--font-mono);
+}
+.we-calc__expr   { font-size: 16px; color: var(--text); }
+.we-calc__arrow  { font-size: 18px; color: var(--text3); }
+.we-calc__result { font-size: 20px; font-weight: 900; color: var(--green); }
+
+/* Step 2 Ni cards */
+.we-ni-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 6px 0;
+}
+.we-ni-card {
+  border-radius: var(--radius);
+  padding: 14px;
+  border: 1px solid var(--border);
+}
+.we-ni-card--1 { background: var(--blue-dim);   border-color: var(--blue); }
+.we-ni-card--2 { background: var(--purple-dim); border-color: var(--purple); }
+.we-ni-card--3 { background: var(--orange-dim); border-color: var(--orange); }
+.we-ni-card__label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; margin-bottom: 6px; }
+.we-ni-card--1 .we-ni-card__label { color: var(--blue); }
+.we-ni-card--2 .we-ni-card__label { color: var(--purple); }
+.we-ni-card--3 .we-ni-card__label { color: var(--orange); }
+.we-ni-card--1 .we-ni-card__label .ni-low,
+.we-ni-card--2 .we-ni-card__label .ni-low,
+.we-ni-card--3 .we-ni-card__label .ni-low { color: var(--text2) !important; font-style: italic; font-size: 12px; }
+.we-ni-card--1 .we-ni-card__label .ni-op,
+.we-ni-card--2 .we-ni-card__label .ni-op,
+.we-ni-card--3 .we-ni-card__label .ni-op { color: var(--text2); font-style: normal; }
+.we-ni-card__calc { font-family: var(--font-mono); font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+.we-ni-card__val  { font-family: var(--font-mono); font-size: 24px; font-weight: 900; color: var(--text); margin-bottom: 4px; }
+.we-ni-card__note { font-size: 11px; color: var(--text2); }
+
+/* Step 3 inverse blocks */
+.we-inv-block {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.we-inv-block__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+.we-inv-block__header--1 { background: var(--blue-dim);   border-left: 4px solid var(--blue); }
+.we-inv-block__header--2 { background: var(--purple-dim); border-left: 4px solid var(--purple); }
+.we-inv-block__header--3 { background: var(--orange-dim); border-left: 4px solid var(--orange); }
+.we-inv-block__goal {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--text2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 2px 10px;
+  border-radius: 20px;
+}
+.we-inv-block__body { padding: 14px 16px; background: var(--surface); }
+
+/* Extended GCD table inside worked example */
+.we-euclid-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  margin-bottom: 12px;
+}
+.we-euclid-table th {
+  background: var(--surface2);
+  color: var(--text2);
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.we-euclid-table td {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  text-align: center;
+  color: var(--text);
+}
+.we-euclid-table__active td { background: rgba(88,166,255,0.1); color: var(--blue); font-weight: 700; }
+.we-euclid-table__base   td { background: rgba(63,185,80,0.08); color: var(--text2); }
+
+/* Trace box */
+.we-inv-trace {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 10px;
+}
+.we-inv-trace__line {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  line-height: 2;
+}
+.we-inv-trace__check {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--green);
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.tc-b { color: var(--blue);   font-weight: 700; }
+.tc-o { color: var(--orange); font-weight: 700; }
+.tc-p { color: var(--purple); font-weight: 700; }
+.tc-g { color: var(--green);  font-weight: 700; }
+
+.we-inv-result {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--green);
+  background: var(--green-dim);
+  border: 1px solid var(--green);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  display: inline-block;
+}
+
+/* Step 4 pieces */
+.we-pieces {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.we-piece {
+  border-radius: var(--radius);
+  padding: 14px;
+  border: 1px solid var(--border);
+}
+.we-piece--1 { background: var(--blue-dim);   border-color: var(--blue); }
+.we-piece--2 { background: var(--purple-dim); border-color: var(--purple); }
+.we-piece--3 { background: var(--orange-dim); border-color: var(--orange); }
+.we-piece__label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; margin-bottom: 8px; }
+.we-piece--1 .we-piece__label { color: var(--blue); }
+.we-piece--2 .we-piece__label { color: var(--purple); }
+.we-piece--3 .we-piece__label { color: var(--orange); }
+.we-piece__calc { font-family: var(--font-mono); font-size: 12px; color: var(--text2); margin-bottom: 8px; }
+.we-piece__val  { font-size: 18px; font-weight: 900; color: var(--text); }
+.we-piece__checks { display: flex; flex-direction: column; gap: 3px; }
+.we-piece__chk { font-family: var(--font-mono); font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+.we-piece__chk--hit  { background: rgba(63,185,80,0.15);  color: var(--green);  font-weight: 700; }
+.we-piece__chk--zero { background: var(--surface);        color: var(--text3); }
+
+/* Sum row */
+.we-sum-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+  font-family: var(--font-mono);
+}
+.we-sum-term  { font-size: 18px; font-weight: 900; padding: 4px 10px; border-radius: 6px; }
+.we-sum-term--1 { background: var(--blue-dim);   color: var(--blue); }
+.we-sum-term--2 { background: var(--purple-dim); color: var(--purple); }
+.we-sum-term--3 { background: var(--orange-dim); color: var(--orange); }
+.we-sum-op    { font-size: 18px; color: var(--text2); }
+.we-sum-raw   { font-size: 18px; color: var(--text); font-weight: 700; }
+.we-sum-final { font-size: 24px; font-weight: 900; color: var(--green); margin-left: 4px; }
+
+/* Step 5 verify cards */
+.we-verify-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.we-verify-card {
+  background: var(--green-dim);
+  border: 1px solid var(--green);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+}
+.we-verify-card__eq   { font-family: var(--font-mono); font-size: 14px; color: var(--text2); margin-bottom: 6px; }
+.we-verify-card__work { font-family: var(--font-mono); font-size: 14px; color: var(--text); margin-bottom: 8px; }
+.we-verify-card__work strong { color: var(--green); font-size: 18px; }
+.we-verify-card__result { font-size: 13px; font-weight: 700; color: var(--green); }
+
+/* Answer banner */
+.we-answer-banner {
+  background: var(--green-dim);
+  border: 2px solid var(--green);
+  border-radius: var(--radius-lg);
+  padding: 20px 28px;
+  text-align: center;
+  margin-top: 8px;
+}
+.we-answer-banner__label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--green); font-weight: 700; margin-bottom: 8px; }
+.we-answer-banner__val   { font-family: var(--font-mono); font-size: 36px; font-weight: 900; color: var(--green); margin-bottom: 8px; }
+.we-answer-banner__note  { font-size: 12px; color: var(--text2); }
+
+@media (max-width: 700px) {
+  .we-ni-grid, .we-pieces, .we-verify-grid { grid-template-columns: 1fr; }
+  .we-banner__eqs { flex-direction: column; align-items: flex-start; }
+  .we-sum-row { gap: 6px; }
+}
+
+/* ── Concept explanation boxes ── */
+.concept-box {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  margin: 20px 0;
+}
+.concept-box--orange { border-color: var(--orange); }
+.concept-box--blue   { border-color: var(--blue); }
+
+.concept-box__title {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 13px 20px;
+  color: var(--text);
+}
+.concept-box--orange .concept-box__title { background: var(--orange-dim); border-bottom: 1px solid var(--orange); }
+.concept-box--blue   .concept-box__title { background: var(--blue-dim);   border-bottom: 1px solid var(--blue); }
+
+.concept-box__intro {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.7;
+  padding: 14px 20px 0;
+}
+.concept-box__intro strong { color: var(--blue); }
+
+.concept-box__conclusion {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.7;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface2);
+  margin-top: 4px;
+}
+.concept-box__conclusion strong { color: var(--orange); }
+
+/* Two-column yes/no layout */
+.concept-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 14px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.concept-col__head {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.concept-col__body {
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.8;
+  padding: 12px 14px;
+}
+.concept-col__body strong { font-weight: 700; }
+.concept-col--yes .concept-col__head { background: var(--green-dim); color: var(--green); }
+.concept-col--yes .concept-col__body strong { color: var(--green); }
+.concept-col--no  { border-left: 1px solid var(--border); }
+.concept-col--no  .concept-col__head { background: var(--surface2); color: var(--text2); }
+.concept-col--no  .concept-col__body strong { color: var(--orange); }
+
+/* Numbered steps for uniqueness proof */
+.concept-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 14px 20px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.concept-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.concept-step:last-child { border-bottom: none; }
+.concept-step--result { background: var(--blue-dim); }
+.concept-step__num {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text2);
+  margin-top: 1px;
+}
+.concept-step--result .concept-step__num {
+  background: var(--blue);
+  color: var(--bg);
+  border-color: var(--blue);
+  font-size: 14px;
+}
+.concept-step__text {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.75;
+}
+.concept-step__text strong { color: var(--blue); }
+.concept-step--result .concept-step__text strong { color: var(--green); }
+
+@media (max-width: 640px) {
+  .concept-two-col { grid-template-columns: 1fr; }
+  .concept-col--no { border-left: none; border-top: 1px solid var(--border); }
+}
+
+/* ── How It Works — vertical timeline steps ── */
+.hiw-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 4px;
+}
+.hiw-step {
+  display: flex;
+  gap: 0;
+}
+.hiw-step__left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 52px;
+  flex-shrink: 0;
+}
+.hiw-step__num {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 900;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.hiw-step__line {
+  width: 2px;
+  flex: 1;
+  background: var(--border);
+  margin: 4px 0;
+  min-height: 20px;
+}
+.hiw-step__right {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+.hiw-step__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.hiw-step__formula {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--blue);
+  background: var(--blue-dim);
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  padding: 7px 14px;
+  margin-bottom: 10px;
+  display: inline-block;
+}
+.hiw-step__desc {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.75;
+}
+.hiw-step__desc strong { color: var(--blue); }
+.hiw-step__desc em     { color: var(--text2); font-style: normal; }
+
+/* ── EEA column legend ── */
+.eea-legend {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+.eea-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text2);
+}
+.eea-legend-row strong { color: var(--orange); }
+.eea-leg {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-right: 4px;
+}
+.eea-leg--q  { background: var(--surface);  color: var(--text);   border: 1px solid var(--border); }
+.eea-leg--a  { background: var(--blue-dim);  color: var(--blue);   border: 1px solid var(--blue); }
+.eea-leg--b  { background: var(--orange-dim);color: var(--orange); border: 1px solid var(--orange); }
+.eea-leg--r  { background: var(--green-dim); color: var(--green);  border: 1px solid var(--green); }
+.eea-leg--t1 { background: var(--surface2);  color: var(--text2);  border: 1px solid var(--border); }
+.eea-leg--t2 { background: var(--purple-dim);color: var(--purple); border: 1px solid var(--purple); }
+.eea-leg--t  { background: var(--surface2);  color: var(--text2);  border: 1px solid var(--border); }
+
+/* ── Full EEA table with Q/A/B/R/T1/T2/T columns ── */
+.we-euclid-table--full {
+  table-layout: fixed;
+}
+.we-euclid-table--full th,
+.we-euclid-table--full td {
+  text-align: center;
+  white-space: nowrap;
+}
+/* Column header accent colors matching legend */
+.we-euclid-table--full th.col-q { color: var(--text2); }
+.we-euclid-table--full th.col-a { color: var(--blue);   background: var(--blue-dim); }
+.we-euclid-table--full th.col-b { color: var(--orange); background: var(--orange-dim); }
+.we-euclid-table--full th.col-r { color: var(--green);  background: var(--green-dim); }
+.we-euclid-table--full th.col-t1{ color: var(--text2); }
+.we-euclid-table--full th.col-t2{ color: var(--purple); background: var(--purple-dim); }
+.we-euclid-table--full th.col-t { color: var(--text2); }
+/* Cell accents */
+.we-euclid-table--full td.col-a { color: var(--blue);   font-weight: 700; }
+.we-euclid-table--full td.col-b { color: var(--orange); font-weight: 700; }
+.we-euclid-table--full td.col-r { color: var(--text); }
+.we-euclid-table--full td.col-t2{ color: var(--purple); font-weight: 700; }
+/* Active row (R=1 found) */
+.we-euclid-table__active td     { background: rgba(63,185,80,0.08) !important; }
+.we-euclid-table__active td.col-r strong { color: var(--green); font-size: 14px; }
+.we-euclid-table__active td.col-t2 { color: var(--green); font-size: 14px; background: rgba(63,185,80,0.15) !important; }
+/* Base row (stop) */
+.we-euclid-table__base td { color: var(--text3); }
+
+/* ── EEA table with arrow overlay ── */
+.eea-table-wrap {
+  position: relative;
+  overflow-x: auto;
+  margin-bottom: 4px;
+}
+.eea-arrow-svg {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+.eea-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  position: relative;
+  z-index: 1;
+}
+.eea-tbl th, .eea-tbl td {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  text-align: center;
+  vertical-align: middle;
+}
+.eea-tbl thead th {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  background: var(--surface2);
+  text-transform: uppercase;
+}
+/* Column header colors */
+.ec-q { color: var(--text2); }
+.ec-a { color: var(--blue);   background: rgba(88,166,255,0.07) !important; }
+.ec-b { color: var(--orange); background: rgba(255,166,87,0.07) !important; }
+.ec-r { color: var(--green);  background: rgba(63,185,80,0.07) !important; }
+.ec-s { color: var(--text2); }
+.ec-t { color: var(--purple); background: rgba(210,168,255,0.07) !important; }
+/* Cell values */
+.eea-tbl td.ec-a { color: var(--blue);   font-weight: 700; }
+.eea-tbl td.ec-b { color: var(--orange); font-weight: 700; }
+.eea-tbl td.ec-t { color: var(--purple); font-weight: 700; }
+/* Row states */
+.etr-normal td { background: var(--surface); }
+.etr-found  td { background: rgba(63,185,80,0.1); }
+.etr-found  td.ec-r b.r-found { color: var(--green); font-size: 15px; }
+.etr-found  td.ec-t.eea-inv   { color: var(--green); font-size: 15px; background: rgba(63,185,80,0.2) !important; }
+.etr-stop   td { background: var(--surface2); color: var(--text3); opacity: 0.7; }
+/* Shift label */
+.eea-arrows-label {
+  font-size: 10px;
+  color: var(--orange);
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  opacity: 0.8;
+}
+
+/* ── Ni card label — distinguish capital N vs lowercase n ── */
+.we-ni-card__label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+/* Capital N — large, bold, inherits card accent color */
+.ni-cap {
+  font-size: 16px;
+  font-weight: 900;
+}
+/* lowercase n — smaller, white/grey so it's visually different from capital N */
+.ni-low {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e6edf3 !important;
+  font-style: italic;
+}
+/* subscripts */
+.we-ni-card__label sub {
+  font-size: 9px;
+  line-height: 1;
+  vertical-align: sub;
+}
+/* operators stay grey */
+.ni-op {
+  color: #8b949e;
+  font-size: 13px;
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* ── Pseudocode last-line tooltip — show upward instead of downward ── */
+.pline--last { margin-bottom: 120px; }
+.ptip--up {
+  top: auto !important;
+  bottom: calc(100% + 2px) !important;
+}
+
+/* ── EEA arrows label ── */
+.eea-arrows-label {
+  font-size: 11px;
+  color: var(--text2);
+  padding: 6px 0 2px;
+  font-family: var(--font-mono);
+}
+.eea-arrows-label strong { color: var(--orange); }
+
+/* ════════════════════════════════════════════════════════════
+   CONGRUENCE ROW INPUT BUILDER
+════════════════════════════════════════════════════════════════ */
+.cong-header {
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr 52px 28px;
+  gap: 6px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text2);
+  font-weight: 700;
+}
+.cong-header__remove { /* spacer */ }
+
+.cong-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px 1fr 18px 52px 28px;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 6px;
+  padding: 6px 6px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color 0.2s;
+}
+.cong-row:hover { border-color: var(--blue); }
+
+.cong-row__label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text2);
+  text-align: center;
+}
+.cong-row__mod,
+.cong-row__close {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text3);
+  text-align: center;
+}
+
+.cong-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 5px 8px;
+  text-align: center;
+  -moz-appearance: textfield;
+  transition: border-color 0.15s;
+}
+.cong-input::-webkit-outer-spin-button,
+.cong-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cong-input:focus { outline: none; border-color: var(--blue); }
+.cong-input--a:focus { border-color: var(--orange); }
+.cong-input--n:focus { border-color: var(--blue); }
+.cong-input--a { color: var(--orange); font-weight: 700; }
+.cong-input--n { color: var(--blue);   font-weight: 700; }
+
+.cong-row__label,
+.cong-row__mod,
+.cong-row__close { color: var(--text); }
+
+.cong-row__status {
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  font-family: var(--font-mono);
+}
+.crs-ok  { color: var(--green); }
+.crs-err { color: var(--red); font-size: 9px; }
+
+.cong-row__remove {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text3);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 3px 5px;
+  transition: all 0.15s;
+  line-height: 1;
+}
+.cong-row__remove:hover { border-color: var(--red); color: var(--red); background: rgba(255,123,114,0.1); }
+
+.cong-actions { margin: 4px 0 8px; }
+
+/* Coprime check display */
+.coprime-check {
+  margin-top: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.coprime-check__title {
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--green);
+}
+.coprime-check__title:has(+ .coprime-pairs .cp-pair--fail),
+.coprime-check__title { color: var(--green); }
+.coprime-check:has(.cp-pair--fail) .coprime-check__title { color: var(--red); }
+.coprime-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cp-pair {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.cp-pair--ok   { background: var(--green-dim);  color: #e6edf3;  border-color: var(--green); font-weight:700; }
+.cp-pair--fail { background: rgba(255,123,114,0.2); color: #ff9f9a;  border-color: var(--red);   font-weight:700; }
+
+/* ════════════════════════════════════════════════════════════
+   BACK-SUBSTITUTION LAYOUT (Step 3 worked example)
+════════════════════════════════════════════════════════════════ */
+
+.bs-phase-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text2);
+  margin-bottom: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Division chain — Phase 1 */
+.bs-div-chain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+}
+.bs-div-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 5px;
+}
+.bs-div-row--found {
+  background: rgba(63,185,80,0.1);
+  border: 1px solid rgba(63,185,80,0.3);
+}
+.bs-div-expr { flex: 0 0 auto; }
+.bs-div-note { font-size: 12px; color: var(--text2); font-family: 'Segoe UI', sans-serif; }
+.bs-div-note strong { color: var(--green); }
+
+/* Remainder highlights */
+.bs-rem         { color: var(--orange); font-weight: 700; }
+.bs-rem-prev    { color: var(--orange); font-weight: 700; }
+.bs-rem--one    { color: var(--green);  font-weight: 900; font-size: 16px; }
+
+/* Back-substitution chain — Phase 2 */
+.bs-sub-chain {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.bs-sub-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: var(--surface);
+}
+.bs-sub-row:last-child { border-bottom: none; }
+.bs-sub-row--result {
+  background: rgba(88,166,255,0.06);
+  border-left: 3px solid var(--blue);
+}
+.bs-sub-step {
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 11px;
+  color: var(--text2);
+  min-width: 220px;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+.bs-sub-expr { color: var(--text); font-size: 14px; }
+.bs-one { color: var(--blue); font-weight: 900; font-size: 16px; }
+
+/* Conclusion box */
+.bs-conclusion {
+  margin-top: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.bs-conclusion__line {
+  color: var(--text);
+  line-height: 2;
+}
+.bs-conclusion__line strong { font-weight: 900; }
+
+@media (max-width: 700px) {
+  .bs-sub-step { min-width: 140px; font-size: 10px; }
+  .bs-div-row  { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
+
+/* ── RSA step-by-step layout ── */
+.rsa-params {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+}
+.rsa-param {
+  display: flex; flex-direction: column; align-items: center;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 8px 14px;
+}
+.rsa-param__label { font-size: 9px; text-transform: uppercase; letter-spacing:0.6px; color:var(--text2); margin-bottom:4px; }
+.rsa-param__val   { font-family: var(--font-mono); font-size: 16px; font-weight:700; color: var(--text); }
+.rsa-goal {
+  font-family: var(--font-mono); font-size: 13px; color: var(--blue);
+  background: var(--blue-dim); border: 1px solid var(--blue);
+  border-radius: var(--radius); padding: 8px 14px; margin-bottom: 6px;
+  display: inline-block;
+}
+.rsa-crt-steps {
+  display: flex; flex-direction: column; gap: 0;
+  border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+}
+.rsa-crt-step {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.rsa-crt-step:last-child { border-bottom: none; }
+.rsa-crt-step--result { background: rgba(63,185,80,0.06); border-left: 3px solid var(--green); }
+.rsa-crt-step__num {
+  flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--surface2); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight:700; color: var(--text2); font-family: var(--font-mono);
+}
+.rsa-crt-step--result .rsa-crt-step__num { background: var(--green); color: var(--bg); border-color: var(--green); }
+.rsa-crt-step__body { flex: 1; }
+.rsa-crt-step__label { font-size: 11px; color: var(--text2); margin-bottom: 6px; font-weight:600; }
+.rsa-crt-step__expr { font-family: var(--font-mono); font-size: 13px; color: var(--text); line-height: 1.9; }
+
+/* ── RSA standalone input panel ── */
+.rsa-input-panel {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.rsa-input-panel__title {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px;
+  color: var(--text2); font-weight: 700; margin-bottom: 12px;
+}
+.rsa-input-row {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+}
+.rsa-input-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 64px; }
+.rsa-input-label { font-size: 10px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.rsa-input {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); color: var(--text);
+  font-family: var(--font-mono); font-size: 14px; font-weight: 700;
+  padding: 6px 8px; text-align: center;
+  -moz-appearance: textfield; width: 100%;
+}
+.rsa-input::-webkit-outer-spin-button,
+.rsa-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.rsa-input:focus { outline: none; border-color: var(--blue); }
+.rsa-input-note { font-size: 11px; color: var(--text2); margin-top: 8px; }
+
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <div class="site-header__left">
+      <span class="badge badge--course">ALGORITHMS II</span>
+      <span class="badge badge--clo">CLO-3</span>
+      <span class="badge badge--part">PART 3</span>
+    </div>
+    <h1 class="site-header__title">Chinese Remainder Theorem (CRT)</h1>
+    <div class="site-header__right">
+      <span class="site-header__ref">CLRS Ch. 31.5</span>
+    </div>
+  </div>
+</header>
+
+<div class="part-selector">
+  <div class="part-selector__inner">
+    <span class="part-selector__label">Select Part:</span>
+    <button class="part-tab" onclick="window.location='OBST.html'">
+      <span class="part-tab__num">01</span>
+      <span class="part-tab__name">Optimal BST</span>
+      <span class="part-tab__clo">CLO-1</span>
+    </button>
+    <button class="part-tab" onclick="window.location='PPS.html'">
+      <span class="part-tab__num">02</span>
+      <span class="part-tab__name">Parallel Prefix Sums</span>
+      <span class="part-tab__clo">CLO-2</span>
+    </button>
+    <button class="part-tab part-tab--active" id="part-tab-3">
+      <span class="part-tab__num">03</span>
+      <span class="part-tab__name">Chinese Remainder Theorem</span>
+      <span class="part-tab__clo">CLO-3</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     LECTURE SECTION
+════════════════════════════════════════════════════════════ -->
+<main class="lecture" id="lecturePanel">
+  <button class="lecture-toggle" id="lectureToggle" onclick="toggleLecture()">
+    <span id="lectureToggleIcon">▲</span>
+    <span id="lectureToggleLabel">Hide Educational Content</span>
+  </button>
+
+  <div class="lecture-body" id="lectureBody">
+    <nav class="lecture__tabs" id="lectureTabs">
+      <button class="ltab ltab--active" data-target="sec-overview">Overview</button>
+      <button class="ltab" data-target="sec-problem">Problem Description</button>
+      <button class="ltab" data-target="sec-explanation">How It Works</button>
+      <button class="ltab" data-target="sec-worked">Worked Example</button>
+      <button class="ltab" data-target="sec-pseudocode">Pseudocode</button>
+    </nav>
+
+    <!-- ══ OVERVIEW ══ -->
+    <section class="lecture__section" id="sec-overview">
+      <h2 class="lecture__h2">Overview</h2>
+
+      <div class="card-row">
+        <div class="info-card info-card--blue">
+          <div class="info-card__icon">🔢</div>
+          <div class="info-card__title">Guarantee</div>
+          <div class="info-card__val">Unique x</div>
+          <div class="info-card__note">one solution in [0, N) where N = n₁·n₂·…·nₖ</div>
+        </div>
+        <div class="info-card info-card--green">
+          <div class="info-card__icon">⚙️</div>
+          <div class="info-card__title">Core Tool</div>
+          <div class="info-card__val">Ext. Euclid</div>
+          <div class="info-card__note">finds modular inverses in O(log n)</div>
+        </div>
+        <div class="info-card info-card--purple">
+          <div class="info-card__icon">🔑</div>
+          <div class="info-card__title">RSA Speedup</div>
+          <div class="info-card__val">~4×</div>
+          <div class="info-card__note">split decrypt into mod p and mod q, then combine</div>
+        </div>
+        <div class="info-card info-card--orange">
+          <div class="info-card__icon">⚠️</div>
+          <div class="info-card__title">Requirement</div>
+          <div class="info-card__val">Coprime</div>
+          <div class="info-card__note">moduli must share no common factors</div>
+        </div>
+      </div>
+
+      <p class="lecture__p">
+        Imagine you are trying to find a number that leaves a <strong>specific remainder</strong> when divided
+        by several different numbers at once. For example: "what number leaves remainder 2 when divided by 3,
+        remainder 3 when divided by 5, and remainder 2 when divided by 7?" The Chinese Remainder Theorem
+        (CRT) gives you a reliable, step-by-step method to find that number — and proves it is the only one.
+      </p>
+
+      <p class="lecture__p">
+        The trick is that instead of guessing, CRT <strong>builds</strong> the answer piece by piece.
+        Each divisor contributes one piece. Each piece is designed to satisfy exactly one of the conditions
+        and leave zero trace in all the others. Add all the pieces together, and you have the answer.
+      </p>
+
+      <div class="highlight-box highlight-box--blue">
+        <span class="highlight-box__label">The Big Idea in Plain English</span>
+        Build a separate "fix" for each condition. Each fix hits its own target and stays invisible to all others.
+        Sum all fixes → the result satisfies every condition at once.
+      </div>
+
+      <h3 class="lecture__h3">Three Approaches Compared</h3>
+      <p class="lecture__p">Why not just try every number from 0 to N? Here is why that is impractical and what CRT does instead:</p>
+      <div class="strategy-table-wrap">
+        <table class="strategy-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th class="sth sth--bal">Brute Force</th>
+              <th class="sth sth--greed">Table Lookup</th>
+              <th class="sth sth--opt">CRT Construction</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="strategy-table__label">How it works</td>
+              <td>Try x = 0, 1, 2, … until all remainders match</td>
+              <td>Build a table mapping every (a₁,…,aₖ) tuple to x</td>
+              <td>Use algebra to construct x directly in a few steps</td>
+            </tr>
+            <tr>
+              <td class="strategy-table__label">Time cost</td>
+              <td><span class="stag stag--no">Up to O(N) attempts</span></td>
+              <td><span class="stag stag--no">O(N) memory to build</span></td>
+              <td><span class="stag stag--yes">O(k log N) — very fast</span></td>
+            </tr>
+            <tr>
+              <td class="strategy-table__label">Works when N is large?</td>
+              <td><span class="stag stag--no">✗ Way too slow</span></td>
+              <td><span class="stag stag--no">✗ Table too big</span></td>
+              <td><span class="stag stag--yes">✓ Yes, no problem</span></td>
+            </tr>
+            <tr>
+              <td class="strategy-table__label">Needs coprime moduli?</td>
+              <td>No</td>
+              <td>No</td>
+              <td><span class="stag stag--yes">Yes — this is what guarantees a unique answer</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="highlight-box highlight-box--green">
+        <span class="highlight-box__label">Real-World Use: RSA Decryption</span>
+        RSA encryption uses a large number n = p × q (two primes). Decryption requires computing
+        m<sup>d</sup> mod n, which is expensive. CRT lets you compute m<sup>d</sup> mod p and
+        m<sup>d</sup> mod q separately (each about half the size), then combine the two results
+        into the full answer. Since the hard part scales with the square of the number's size,
+        splitting in two gives roughly a <strong>4× speedup</strong>.
+      </div>
+    </section>
+
+    <!-- ══ PROBLEM DESCRIPTION ══ -->
+    <section class="lecture__section hidden" id="sec-problem">
+      <h2 class="lecture__h2">Problem Description</h2>
+
+      <p class="lecture__p">
+        You have k equations. Each one says: "when you divide x by nᵢ, the remainder is aᵢ."
+        Written in math notation, this is x ≡ aᵢ (mod nᵢ). Your task is to find the value of x
+        that satisfies all k equations at the same time.
+      </p>
+
+      <div class="formula-block">
+        <div class="formula-block__label">The k equations you need to satisfy simultaneously</div>
+        <div class="formula-block__expr">
+          <div>x ≡ a₁  (mod n₁)   →  x divided by n₁ leaves remainder a₁</div>
+          <div>x ≡ a₂  (mod n₂)   →  x divided by n₂ leaves remainder a₂</div>
+          <div>&nbsp;&nbsp;&nbsp;⋮</div>
+          <div>x ≡ aₖ  (mod nₖ)   →  x divided by nₖ leaves remainder aₖ</div>
+        </div>
+      </div>
+
+      <h3 class="lecture__h3">What Does "mod" Mean?</h3>
+      <p class="lecture__p">
+        "x mod n" simply means the remainder after dividing x by n.
+        For example: 17 mod 5 = 2 (because 17 = 3×5 + 2).
+        So "x ≡ 2 (mod 5)" means x is some number that leaves remainder 2 when divided by 5
+        — like 2, 7, 12, 17, 22, …
+      </p>
+
+      <h3 class="lecture__h3">The One Rule: Moduli Must Be Pairwise Coprime</h3>
+      <p class="lecture__p">
+        Two numbers are <strong>coprime</strong> if they share no common factor other than 1.
+        For example, 3 and 5 are coprime (gcd = 1), but 4 and 6 are not (gcd = 2).
+        CRT only works — and only guarantees a unique answer — when every pair of moduli is coprime.
+        If any two moduli share a factor, the system may have no solution or infinitely many.
+      </p>
+
+      <h3 class="lecture__h3">What You Compute</h3>
+      <div class="formula-block">
+        <div class="formula-block__label">The four quantities CRT computes</div>
+        <table class="formula-table">
+          <tr>
+            <td class="formula-table__expr">N  = n₁ × n₂ × … × nₖ</td>
+            <td class="formula-table__desc">← multiply ALL moduli together</td>
+          </tr>
+          <tr>
+            <td class="formula-table__expr">Nᵢ = N ÷ nᵢ</td>
+            <td class="formula-table__desc">← N with the i-th modulus removed</td>
+          </tr>
+          <tr>
+            <td class="formula-table__expr">Mᵢ = Nᵢ⁻¹ mod nᵢ</td>
+            <td class="formula-table__desc">← the "scaling factor" (modular inverse)</td>
+          </tr>
+          <tr>
+            <td class="formula-table__expr">x  = (Σ aᵢ × Nᵢ × Mᵢ) mod N</td>
+            <td class="formula-table__desc">← add all pieces, reduce to [0, N)</td>
+          </tr>
+        </table>
+      </div>
+
+      <h3 class="lecture__h3">What Is a Modular Inverse?</h3>
+      <p class="lecture__p">
+        The modular inverse of Nᵢ with respect to nᵢ is a number Mᵢ such that
+        Nᵢ × Mᵢ ≡ 1 (mod nᵢ) — like a reciprocal, but in the world of remainders.
+        We find it using the Extended Euclidean Algorithm:
+      </p>
+      <div class="formula-block">
+        <div class="formula-block__label">Extended Euclidean Algorithm — finds the modular inverse</div>
+        <div class="euclid-code-block">
+          <div class="euclid-code-goal">Goal: find s such that &nbsp; Nᵢ × s ≡ 1 (mod nᵢ)</div>
+          <div class="euclid-code-divider"></div>
+          <table class="formula-table">
+            <tr>
+              <td class="formula-table__expr">ext_gcd(a, b):</td>
+              <td class="formula-table__desc"></td>
+            </tr>
+            <tr>
+              <td class="formula-table__expr">&nbsp;&nbsp;if b == 0: return (a, 1, 0)</td>
+              <td class="formula-table__desc">← base case: gcd = a, done recursing</td>
+            </tr>
+            <tr>
+              <td class="formula-table__expr">&nbsp;&nbsp;(g, s, t) = ext_gcd(b, a mod b)</td>
+              <td class="formula-table__desc">← recurse with smaller values</td>
+            </tr>
+            <tr>
+              <td class="formula-table__expr">&nbsp;&nbsp;return (g, t, s − ⌊a/b⌋ × t)</td>
+              <td class="formula-table__desc">← adjust coefficients on the way back up</td>
+            </tr>
+          </table>
+          <div class="euclid-code-divider"></div>
+          <div class="euclid-code-result">The returned s, reduced mod nᵢ, is the modular inverse Mᵢ.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ HOW IT WORKS ══ -->
+    <section class="lecture__section hidden" id="sec-explanation">
+      <h2 class="lecture__h2">How It Works — 5 Steps</h2>
+      <p class="lecture__p">CRT solves the system in five clear steps. Each step builds on the previous one. For a fully worked example, see the <strong>Worked Example</strong> tab.</p>
+
+      <div class="hiw-steps">
+
+        <div class="hiw-step">
+          <div class="hiw-step__left">
+            <div class="hiw-step__num">1</div>
+            <div class="hiw-step__line"></div>
+          </div>
+          <div class="hiw-step__right">
+            <div class="hiw-step__title">Compute N — the total answer space</div>
+            <div class="hiw-step__formula">N = n₁ × n₂ × … × nₖ</div>
+            <div class="hiw-step__desc">Multiply all the moduli together. The unique answer x lies in [0, N). N tells you exactly how large the search space is.</div>
+          </div>
+        </div>
+
+        <div class="hiw-step">
+          <div class="hiw-step__left">
+            <div class="hiw-step__num">2</div>
+            <div class="hiw-step__line"></div>
+          </div>
+          <div class="hiw-step__right">
+            <div class="hiw-step__title">Compute each Nᵢ — N with one modulus removed</div>
+            <div class="hiw-step__formula">Nᵢ = N ÷ nᵢ &nbsp; (for each i = 1 … k)</div>
+            <div class="hiw-step__desc">
+              <strong>Nᵢ</strong> (capital N, subscript i) is the product of all moduli <em>except</em> nᵢ (lowercase n, subscript i).<br>
+              Key property: nⱼ divides Nᵢ for every j ≠ i, so Nᵢ ≡ 0 (mod nⱼ). This makes each basis term invisible to all other equations.
+            </div>
+          </div>
+        </div>
+
+        <div class="hiw-step">
+          <div class="hiw-step__left">
+            <div class="hiw-step__num">3</div>
+            <div class="hiw-step__line"></div>
+          </div>
+          <div class="hiw-step__right">
+            <div class="hiw-step__title">Find each Mᵢ — the modular inverse (scaling factor)</div>
+            <div class="hiw-step__formula">Mᵢ = Nᵢ⁻¹ mod nᵢ &nbsp; such that &nbsp; Nᵢ × Mᵢ ≡ 1 (mod nᵢ)</div>
+            <div class="hiw-step__desc">Use the Extended Euclidean Algorithm to find Mᵢ. This "scaling factor" cancels out Nᵢ so that the final term aᵢ × Nᵢ × Mᵢ, when divided by nᵢ, leaves exactly the target remainder aᵢ.</div>
+          </div>
+        </div>
+
+        <div class="hiw-step">
+          <div class="hiw-step__left">
+            <div class="hiw-step__num">4</div>
+            <div class="hiw-step__line"></div>
+          </div>
+          <div class="hiw-step__right">
+            <div class="hiw-step__title">Combine — add all pieces and reduce mod N</div>
+            <div class="hiw-step__formula">x = ( Σ aᵢ × Nᵢ × Mᵢ ) mod N</div>
+            <div class="hiw-step__desc">Each term aᵢ × Nᵢ × Mᵢ is a "piece" that hits its own remainder target and contributes 0 to all others. Sum all k pieces and reduce mod N to bring x into [0, N).</div>
+          </div>
+        </div>
+
+        <div class="hiw-step hiw-step--last">
+          <div class="hiw-step__left">
+            <div class="hiw-step__num">5</div>
+          </div>
+          <div class="hiw-step__right">
+            <div class="hiw-step__title">Verify — check every congruence holds</div>
+            <div class="hiw-step__formula">for each i: &nbsp; x mod nᵢ == aᵢ &nbsp; ✓</div>
+            <div class="hiw-step__desc">Divide x by each modulus nᵢ and confirm the remainder equals aᵢ. If all checks pass, x is correct.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Why each piece works -->
+      <div class="concept-box concept-box--orange">
+        <div class="concept-box__title">💡 Why each piece only affects its own equation</div>
+        <p class="concept-box__intro">
+          Remember: each piece is built as &nbsp;<strong>aᵢ × Nᵢ × Mᵢ</strong>.
+          Here is what happens when you divide that piece by each modulus:
+        </p>
+        <div class="concept-two-col">
+          <div class="concept-col concept-col--yes">
+            <div class="concept-col__head">✓ Divided by its OWN modulus nᵢ</div>
+            <div class="concept-col__body">
+              We designed Mᵢ so that <strong>Nᵢ × Mᵢ leaves remainder 1</strong> when divided by nᵢ.<br><br>
+              So the whole piece becomes:<br>
+              aᵢ × <strong>1</strong> = <strong>aᵢ</strong> — exactly the target remainder. ✓
+            </div>
+          </div>
+          <div class="concept-col concept-col--no">
+            <div class="concept-col__head">✓ Divided by any OTHER modulus nⱼ</div>
+            <div class="concept-col__body">
+              Nᵢ = N ÷ nᵢ contains <em>all</em> moduli except nᵢ as factors —
+              so nⱼ divides Nᵢ exactly.<br><br>
+              That means Nᵢ leaves remainder <strong>0</strong> when divided by nⱼ,
+              so the whole piece = aᵢ × <strong>0</strong> × Mᵢ = <strong>0</strong>. ✓
+            </div>
+          </div>
+        </div>
+        <div class="concept-box__conclusion">
+          Result: each piece hits its own target remainder, and contributes <strong>zero</strong> to all other equations.
+          When you add all pieces together, every equation is satisfied at the same time.
+        </div>
+      </div>
+
+      <!-- Why answer is unique -->
+      <div class="concept-box concept-box--blue">
+        <div class="concept-box__title">💡 Why there is only one answer</div>
+        <p class="concept-box__intro">
+          Imagine two different numbers x and y both satisfied all the equations. What would that mean?
+        </p>
+        <div class="concept-steps">
+          <div class="concept-step">
+            <span class="concept-step__num">1</span>
+            <span class="concept-step__text">
+              Both x and y leave the same remainder for every modulus, so their
+              <strong>difference (x − y) leaves remainder 0</strong> for every modulus.
+            </span>
+          </div>
+          <div class="concept-step">
+            <span class="concept-step__num">2</span>
+            <span class="concept-step__text">
+              If a number is divisible by 3, 5, and 7 simultaneously (and those share no common factors),
+              it must be divisible by <strong>3 × 5 × 7 = N</strong>.
+            </span>
+          </div>
+          <div class="concept-step">
+            <span class="concept-step__num">3</span>
+            <span class="concept-step__text">
+              So x − y is a multiple of N. But both x and y are in [0, N), so their
+              difference is less than N. The <strong>only multiple of N less than N is 0</strong>.
+            </span>
+          </div>
+          <div class="concept-step concept-step--result">
+            <span class="concept-step__num">∴</span>
+            <span class="concept-step__text">
+              x − y = 0, which means x = y. There can only be <strong>one solution</strong>.
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ WORKED EXAMPLE ══ -->
+    <section class="lecture__section hidden" id="sec-worked">
+      <h2 class="lecture__h2">Worked Example — Full Walkthrough</h2>
+
+      <!-- Problem statement banner -->
+      <div class="we-banner">
+        <div class="we-banner__label">Find x that satisfies all three conditions simultaneously</div>
+        <div class="we-banner__eqs">
+          <div class="we-banner__eq we-banner__eq--1">x ≡ <strong>2</strong> (mod <strong>3</strong>)</div>
+          <div class="we-banner__sep">and</div>
+          <div class="we-banner__eq we-banner__eq--2">x ≡ <strong>3</strong> (mod <strong>5</strong>)</div>
+          <div class="we-banner__sep">and</div>
+          <div class="we-banner__eq we-banner__eq--3">x ≡ <strong>2</strong> (mod <strong>7</strong>)</div>
+        </div>
+        <div class="we-banner__plain">In plain English: x divided by 3 leaves 2 &nbsp;·&nbsp; divided by 5 leaves 3 &nbsp;·&nbsp; divided by 7 leaves 2</div>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="we-step">
+        <div class="we-step__head">
+          <span class="we-step__num">1</span>
+          <span class="we-step__title">How big is the answer space? — Compute N</span>
+        </div>
+        <div class="we-step__body">
+          <p class="we-step__text">Multiply all three moduli together. The answer x will be somewhere in [0, N).</p>
+          <div class="we-calc">
+            <span class="we-calc__expr">N = 3 × 5 × 7</span>
+            <span class="we-calc__arrow">→</span>
+            <span class="we-calc__result">N = 105</span>
+          </div>
+          <p class="we-step__note">The answer is between 0 and 104. There is exactly one such answer.</p>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="we-step">
+        <div class="we-step__head">
+          <span class="we-step__num">2</span>
+          <span class="we-step__title">Compute Nᵢ — N with each modulus removed</span>
+        </div>
+        <div class="we-step__body">
+          <p class="we-step__text">Divide N by each modulus in turn. The key property: Nᵢ is divisible by every modulus <em>except</em> nᵢ.</p>
+          <div class="we-ni-grid">
+            <div class="we-ni-card we-ni-card--1">
+              <div class="we-ni-card__label"><span class="ni-cap">N</span><sub>1</sub><span class="ni-op"> = </span><span class="ni-cap">N</span><span class="ni-op"> ÷ </span><span class="ni-low">n</span><sub>1</sub></div>
+              <div class="we-ni-card__calc">105 ÷ 3</div>
+              <div class="we-ni-card__val">= 35</div>
+              <div class="we-ni-card__note">= 5 × 7 (contains every modulus except 3)</div>
+            </div>
+            <div class="we-ni-card we-ni-card--2">
+              <div class="we-ni-card__label"><span class="ni-cap">N</span><sub>2</sub><span class="ni-op"> = </span><span class="ni-cap">N</span><span class="ni-op"> ÷ </span><span class="ni-low">n</span><sub>2</sub></div>
+              <div class="we-ni-card__calc">105 ÷ 5</div>
+              <div class="we-ni-card__val">= 21</div>
+              <div class="we-ni-card__note">= 3 × 7 (contains every modulus except 5)</div>
+            </div>
+            <div class="we-ni-card we-ni-card--3">
+              <div class="we-ni-card__label"><span class="ni-cap">N</span><sub>3</sub><span class="ni-op"> = </span><span class="ni-cap">N</span><span class="ni-op"> ÷ </span><span class="ni-low">n</span><sub>3</sub></div>
+              <div class="we-ni-card__calc">105 ÷ 7</div>
+              <div class="we-ni-card__val">= 15</div>
+              <div class="we-ni-card__note">= 3 × 5 (contains every modulus except 7)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="we-step">
+        <div class="we-step__head">
+          <span class="we-step__num">3</span>
+          <span class="we-step__title">Find Mᵢ — the modular inverse of each Nᵢ using Extended Euclidean</span>
+        </div>
+        <div class="we-step__body">
+          <p class="we-step__text">
+            We need Mᵢ such that <strong>Nᵢ × Mᵢ ≡ 1 (mod nᵢ)</strong>.
+            The method: run the Euclidean algorithm to get a chain of division steps, then
+            work <strong>backwards</strong> through the chain to express 1 as a combination of Nᵢ and nᵢ.
+            The coefficient of Nᵢ (taken mod nᵢ) is our inverse.
+          </p>
+
+          <!-- ══ M1: 35 mod 3 ══ -->
+          <div class="we-inv-block">
+            <div class="we-inv-block__header we-inv-block__header--1">
+              M₁ — Inverse of N₁ = 35 modulo n₁ = 3
+              <span class="we-inv-block__goal">Need: 35 × M₁ ≡ 1 (mod 3)</span>
+            </div>
+            <div class="we-inv-block__body">
+
+              <div class="bs-phase-label">Phase 1 — Euclidean Division (reduce until remainder = 1)</div>
+              <div class="bs-div-chain">
+                <div class="bs-div-row">
+                  <span class="bs-div-expr"><span class="tc-p">35</span> = 11 × <span class="tc-o">3</span> + <span class="bs-rem">2</span></span>
+                  <span class="bs-div-note">→ remainder 2</span>
+                </div>
+                <div class="bs-div-row bs-div-row--found">
+                  <span class="bs-div-expr"><span class="tc-o">3</span> = 1 × <span class="bs-rem-prev">2</span> + <span class="bs-rem bs-rem--one">1</span></span>
+                  <span class="bs-div-note">→ remainder <strong>1</strong> — stop here ✓</span>
+                </div>
+              </div>
+
+              <div class="bs-phase-label" style="margin-top:14px">Phase 2 — Back Substitution (rewrite 1 using only 35 and 3)</div>
+              <div class="bs-sub-chain">
+                <div class="bs-sub-row">
+                  <span class="bs-sub-step">From row 2:</span>
+                  <span class="bs-sub-expr"><span class="bs-one">1</span> = <span class="tc-o">3</span> − 1 × <span class="bs-rem-prev">2</span></span>
+                </div>
+                <div class="bs-sub-row">
+                  <span class="bs-sub-step">Row 1 says 2 = 35 − 11×3, substitute:</span>
+                  <span class="bs-sub-expr"><span class="bs-one">1</span> = <span class="tc-o">3</span> − 1 × (<span class="tc-p">35</span> − 11 × <span class="tc-o">3</span>)</span>
+                </div>
+                <div class="bs-sub-row">
+                  <span class="bs-sub-step">Expand and collect:</span>
+                  <span class="bs-sub-expr"><span class="bs-one">1</span> = 12 × <span class="tc-o">3</span> − 1 × <span class="tc-p">35</span></span>
+                </div>
+                <div class="bs-sub-row bs-sub-row--result">
+                  <span class="bs-sub-step">Rearrange (coefficient of 35):</span>
+                  <span class="bs-sub-expr"><span class="bs-one">1</span> = (−1) × <span class="tc-p">35</span> + 12 × <span class="tc-o">3</span></span>
+                </div>
+              </div>
+
+              <div class="bs-conclusion">
+                <div class="bs-conclusion__line">The coefficient of <span class="tc-p">35</span> is <strong>−1</strong>.</div>
+                <div class="bs-conclusion__line">Reduce mod 3 to make it positive: &nbsp; −1 + 3 = <strong class="tc-g">2</strong></div>
+              </div>
+              <div class="we-inv-trace__check">Check: 35 × 2 = 70, &nbsp; 70 mod 3 = 1 ✓</div>
+              <div class="we-inv-result">M₁ = <strong>2</strong></div>
+            </div>
+          </div>
+
+          <!-- ══ M2: 21 mod 5 ══ -->
+          <div class="we-inv-block">
+            <div class="we-inv-block__header we-inv-block__header--2">
+              M₂ — Inverse of N₂ = 21 modulo n₂ = 5
+              <span class="we-inv-block__goal">Need: 21 × M₂ ≡ 1 (mod 5)</span>
+            </div>
+            <div class="we-inv-block__body">
+
+              <div class="bs-phase-label">Phase 1 — Euclidean Division</div>
+              <div class="bs-div-chain">
+                <div class="bs-div-row bs-div-row--found">
+                  <span class="bs-div-expr"><span class="tc-p">21</span> = 4 × <span class="tc-o">5</span> + <span class="bs-rem bs-rem--one">1</span></span>
+                  <span class="bs-div-note">→ remainder <strong>1</strong> — stop immediately ✓</span>
+                </div>
+              </div>
+
+              <div class="bs-phase-label" style="margin-top:14px">Phase 2 — Back Substitution</div>
+              <div class="bs-sub-chain">
+                <div class="bs-sub-row bs-sub-row--result">
+                  <span class="bs-sub-step">Row 1 already gives us 1 directly:</span>
+                  <span class="bs-sub-expr"><span class="bs-one">1</span> = 1 × <span class="tc-p">21</span> − 4 × <span class="tc-o">5</span></span>
+                </div>
+              </div>
+
+              <div class="bs-conclusion">
+                <div class="bs-conclusion__line">The coefficient of <span class="tc-p">21</span> is <strong>1</strong>.</div>
+                <div class="bs-conclusion__line">Already positive: 1 mod 5 = <strong class="tc-g">1</strong></div>
+              </div>
+              <div class="we-inv-trace__check">Check: 21 × 1 = 21, &nbsp; 21 mod 5 = 1 ✓</div>
+              <div class="we-inv-result">M₂ = <strong>1</strong></div>
+            </div>
+          </div>
+
+          <!-- ══ M3: 15 mod 7 ══ -->
+          <div class="we-inv-block">
+            <div class="we-inv-block__header we-inv-block__header--3">
+              M₃ — Inverse of N₃ = 15 modulo n₃ = 7
+              <span class="we-inv-block__goal">Need: 15 × M₃ ≡ 1 (mod 7)</span>
+            </div>
+            <div class="we-inv-block__body">
+
+              <div class="bs-phase-label">Phase 1 — Euclidean Division</div>
+              <div class="bs-div-chain">
+                <div class="bs-div-row bs-div-row--found">
+                  <span class="bs-div-expr"><span class="tc-p">15</span> = 2 × <span class="tc-o">7</span> + <span class="bs-rem bs-rem--one">1</span></span>
+                  <span class="bs-div-note">→ remainder <strong>1</strong> — stop immediately ✓</span>
+                </div>
+              </div>
+
+              <div class="bs-phase-label" style="margin-top:14px">Phase 2 — Back Substitution</div>
+              <div class="bs-sub-chain">
+                <div class="bs-sub-row bs-sub-row--result">
+                  <span class="bs-sub-step">Row 1 already gives us 1 directly:</span>
+                  <span class="bs-sub-expr"><span class="bs-one">1</span> = 1 × <span class="tc-p">15</span> − 2 × <span class="tc-o">7</span></span>
+                </div>
+              </div>
+
+              <div class="bs-conclusion">
+                <div class="bs-conclusion__line">The coefficient of <span class="tc-p">15</span> is <strong>1</strong>.</div>
+                <div class="bs-conclusion__line">Already positive: 1 mod 7 = <strong class="tc-g">1</strong></div>
+              </div>
+              <div class="we-inv-trace__check">Check: 15 × 1 = 15, &nbsp; 15 mod 7 = 1 ✓</div>
+              <div class="we-inv-result">M₃ = <strong>1</strong></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="we-step">
+        <div class="we-step__head">
+          <span class="we-step__num">4</span>
+          <span class="we-step__title">Build each piece and add them up</span>
+        </div>
+        <div class="we-step__body">
+          <p class="we-step__text">Form term aᵢ × Nᵢ × Mᵢ for each equation. Each piece is designed to hit its own target and be invisible to the others.</p>
+          <div class="we-pieces">
+            <div class="we-piece we-piece--1">
+              <div class="we-piece__label">Piece 1 &nbsp; (for mod 3)</div>
+              <div class="we-piece__calc">a₁ × N₁ × M₁ = 2 × 35 × 2 = <span class="we-piece__val">140</span></div>
+              <div class="we-piece__checks">
+                <span class="we-piece__chk we-piece__chk--hit">140 mod 3 = 2 ✓ hits target</span>
+                <span class="we-piece__chk we-piece__chk--zero">140 mod 5 = 0 ✓ invisible</span>
+                <span class="we-piece__chk we-piece__chk--zero">140 mod 7 = 0 ✓ invisible</span>
+              </div>
+            </div>
+            <div class="we-piece we-piece--2">
+              <div class="we-piece__label">Piece 2 &nbsp; (for mod 5)</div>
+              <div class="we-piece__calc">a₂ × N₂ × M₂ = 3 × 21 × 1 = <span class="we-piece__val">63</span></div>
+              <div class="we-piece__checks">
+                <span class="we-piece__chk we-piece__chk--zero">63 mod 3 = 0 ✓ invisible</span>
+                <span class="we-piece__chk we-piece__chk--hit">63 mod 5 = 3 ✓ hits target</span>
+                <span class="we-piece__chk we-piece__chk--zero">63 mod 7 = 0 ✓ invisible</span>
+              </div>
+            </div>
+            <div class="we-piece we-piece--3">
+              <div class="we-piece__label">Piece 3 &nbsp; (for mod 7)</div>
+              <div class="we-piece__calc">a₃ × N₃ × M₃ = 2 × 15 × 1 = <span class="we-piece__val">30</span></div>
+              <div class="we-piece__checks">
+                <span class="we-piece__chk we-piece__chk--zero">30 mod 3 = 0 ✓ invisible</span>
+                <span class="we-piece__chk we-piece__chk--zero">30 mod 5 = 0 ✓ invisible</span>
+                <span class="we-piece__chk we-piece__chk--hit">30 mod 7 = 2 ✓ hits target</span>
+              </div>
+            </div>
+          </div>
+          <div class="we-sum-row">
+            <span class="we-sum-term we-sum-term--1">140</span>
+            <span class="we-sum-op">+</span>
+            <span class="we-sum-term we-sum-term--2">63</span>
+            <span class="we-sum-op">+</span>
+            <span class="we-sum-term we-sum-term--3">30</span>
+            <span class="we-sum-op">=</span>
+            <span class="we-sum-raw">233</span>
+            <span class="we-sum-op">mod 105</span>
+            <span class="we-sum-final">= 23</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="we-step">
+        <div class="we-step__head">
+          <span class="we-step__num">5</span>
+          <span class="we-step__title">Verify the answer</span>
+        </div>
+        <div class="we-step__body">
+          <div class="we-verify-grid">
+            <div class="we-verify-card">
+              <div class="we-verify-card__eq">23 ÷ 3</div>
+              <div class="we-verify-card__work">= 7 remainder <strong>2</strong></div>
+              <div class="we-verify-card__result">✓ wanted 2</div>
+            </div>
+            <div class="we-verify-card">
+              <div class="we-verify-card__eq">23 ÷ 5</div>
+              <div class="we-verify-card__work">= 4 remainder <strong>3</strong></div>
+              <div class="we-verify-card__result">✓ wanted 3</div>
+            </div>
+            <div class="we-verify-card">
+              <div class="we-verify-card__eq">23 ÷ 7</div>
+              <div class="we-verify-card__work">= 3 remainder <strong>2</strong></div>
+              <div class="we-verify-card__result">✓ wanted 2</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="we-answer-banner">
+        <div class="we-answer-banner__label">✓ Unique Solution</div>
+        <div class="we-answer-banner__val">x = 23</div>
+        <div class="we-answer-banner__note">The only answer in [0, 105). The next solutions are 128, 233, 338, … (each 105 apart)</div>
+      </div>
+
+    </section>
+
+    <!-- ══ PSEUDOCODE ══ -->
+    <section class="lecture__section hidden" id="sec-pseudocode">
+      <h2 class="lecture__h2">Pseudocode</h2>
+      <p class="lecture__p">The complete algorithm with the Extended Euclidean subroutine. Hover any line for a plain-English explanation.</p>
+
+      <div class="pseudo-full" style="margin-bottom:18px">
+        <div class="pseudo-full__header">FUNCTION ExtendedGCD(a, b)</div>
+        <div class="pseudo-full__body">
+          <div class="pline"><span class="pln"> 1</span><span class="pcode"><span class="pkw">IF</span> b == 0:</span><span class="ptip">Base case: when b is 0, gcd(a,0)=a. Coefficients x=1, y=0 satisfy a×1 + 0×0 = a.</span></div>
+          <div class="pline"><span class="pln"> 2</span><span class="pcode">&nbsp;&nbsp;<span class="pkw">RETURN</span> (a, 1, 0) <span class="pcm">// gcd=a, x=1, y=0</span></span><span class="ptip">Return the triple (gcd, x, y). This is the bottom of the recursion — no further calls needed.</span></div>
+          <div class="pline pline--blank"><span class="pln"> </span></div>
+          <div class="pline"><span class="pln"> 3</span><span class="pcode">(gcd, x1, y1) = ExtendedGCD(b, a <span class="pkw">mod</span> b)</span><span class="ptip">Recursive call on the smaller pair (b, a mod b). Since a mod b &lt; b, the problem strictly shrinks each call until b=0.</span></div>
+          <div class="pline pline--blank"><span class="pln"> </span></div>
+          <div class="pline"><span class="pln"> 4</span><span class="pcode">x = y1</span><span class="ptip">Back-substitution step 1: the new x coefficient is the previous y1.</span></div>
+          <div class="pline"><span class="pln"> 5</span><span class="pcode">y = x1 − (a // b) × y1 <span class="pcm">// integer quotient</span></span><span class="ptip">Back-substitution step 2: adjust y using the quotient. This expresses gcd as a combination of the original a and b.</span></div>
+          <div class="pline pline--blank"><span class="pln"> </span></div>
+          <div class="pline pline--last"><span class="pln"> 6</span><span class="pcode"><span class="pkw">RETURN</span> (gcd, x, y)</span><span class="ptip ptip--up">Return updated coefficients. After all recursion unwinds: a×x + b×y = gcd. When gcd=1, x is the modular inverse of a mod b.</span></div>
+        </div>
+      </div>
+
+      <div class="pseudo-full">
+        <div class="pseudo-full__header">FUNCTION CRT(a[1..k], n[1..k])</div>
+        <div class="pseudo-full__body">
+          <div class="pline"><span class="pln"> 1</span><span class="pcode"><span class="pcm">// Step 1: Compute N = product of all nᵢ</span></span><span class="ptip">N is the product of all moduli. The unique solution x lies in [0, N).</span></div>
+          <div class="pline"><span class="pln"> 2</span><span class="pcode">N = 1</span><span class="ptip">Initialise the product accumulator to 1.</span></div>
+          <div class="pline"><span class="pln"> 3</span><span class="pcode"><span class="pkw">FOR</span> i = 1 <span class="pkw">TO</span> k: &nbsp; N = N × n[i]</span><span class="ptip">Multiply in each modulus. After the loop: N = n[1] × n[2] × … × n[k].</span></div>
+          <div class="pline pline--blank"><span class="pln"> </span></div>
+          <div class="pline"><span class="pln"> 4</span><span class="pcode"><span class="pcm">// Step 2: Initialise result</span></span><span class="ptip">x will accumulate the sum of all basis terms aᵢ × Nᵢ × Mᵢ.</span></div>
+          <div class="pline"><span class="pln"> 5</span><span class="pcode">x = 0</span><span class="ptip">Start with x=0. Each congruence will add its contribution.</span></div>
+          <div class="pline pline--blank"><span class="pln"> </span></div>
+          <div class="pline"><span class="pln"> 6</span><span class="pcode"><span class="pcm">// Step 3: Compute each term</span></span><span class="ptip">One pass per congruence equation x ≡ a[i] (mod n[i]).</span></div>
+          <div class="pline"><span class="pln"> 7</span><span class="pcode"><span class="pkw">FOR</span> i = 1 <span class="pkw">TO</span> k:</span><span class="ptip">Loop over all k congruences.</span></div>
+          <div class="pline"><span class="pln"> 8</span><span class="pcode">&nbsp;&nbsp;Nᵢ = N / n[i] <span class="pcm">// capital N ÷ lowercase n[i]</span></span><span class="ptip">Nᵢ is N with n[i] removed. It is divisible by every n[j] for j≠i, so Nᵢ ≡ 0 (mod n[j]) — invisible to all other equations.</span></div>
+          <div class="pline"><span class="pln"> 9</span><span class="pcode">&nbsp;&nbsp;(gcd, u, v) = ExtendedGCD(Nᵢ, n[i])</span><span class="ptip">Find Bézout coefficients. Since moduli are pairwise coprime, gcd=1 is guaranteed. u satisfies Nᵢ×u + n[i]×v = 1.</span></div>
+          <div class="pline"><span class="pln">10</span><span class="pcode">&nbsp;&nbsp;Mᵢ = u <span class="pkw">mod</span> n[i]</span><span class="ptip">Mᵢ is the modular inverse of Nᵢ: Nᵢ × Mᵢ ≡ 1 (mod n[i]). Reduce mod n[i] to get a positive value in [0, n[i]).</span></div>
+          <div class="pline"><span class="pln">11</span><span class="pcode">&nbsp;&nbsp;<span class="pkw">IF</span> Mᵢ &lt; 0: &nbsp; Mᵢ = Mᵢ + n[i] <span class="pcm">// ensure positive</span></span><span class="ptip">Safety: some languages return negative modulo. Add n[i] to bring into [0, n[i]).</span></div>
+          <div class="pline"><span class="pln">12</span><span class="pcode">&nbsp;&nbsp;x = x + a[i] × Nᵢ × Mᵢ</span><span class="ptip">Add this congruence's basis term. It equals a[i] when divided by n[i], and 0 for every other modulus.</span></div>
+          <div class="pline pline--blank"><span class="pln"> </span></div>
+          <div class="pline"><span class="pln">13</span><span class="pcode"><span class="pcm">// Step 4: Final solution</span></span><span class="ptip">Reduce the sum into [0, N) to get the canonical unique solution.</span></div>
+          <div class="pline pline--last"><span class="pln">14</span><span class="pcode"><span class="pkw">RETURN</span> x <span class="pkw">mod</span> N</span><span class="ptip ptip--up">The unique answer in [0, N). Any x + k×N also satisfies the system, but x mod N is the smallest non-negative one.</span></div>
+        </div>
+      </div>
+
+      <div class="complexity-grid" style="margin-top:24px">
+        <div class="complexity-item">
+          <div class="complexity-item__label">ExtendedGCD (per inverse)</div>
+          <div class="complexity-item__val">O(log N)</div>
+          <div class="complexity-item__note">logarithmic in the modulus size — number of Euclidean steps</div>
+        </div>
+        <div class="complexity-item">
+          <div class="complexity-item__label">k inverses total</div>
+          <div class="complexity-item__val">O(k log N)</div>
+          <div class="complexity-item__note">one ExtGCD call per congruence equation</div>
+        </div>
+        <div class="complexity-item complexity-item--total">
+          <div class="complexity-item__label">Full CRT solve</div>
+          <div class="complexity-item__val">O(k log N)</div>
+          <div class="complexity-item__note">vs O(N) brute-force search — exponentially faster</div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- lecture-body -->
+</main>
+
+<div class="section-divider">
+  <span class="section-divider__label">▼ Interactive Visualizer</span>
+</div>
+
+<div class="tool-header">
+  <span class="tool-header__title">Interactive Visualizer — Chinese Remainder Theorem</span>
+  <span class="tool-header__sub">Step through CRT construction, Extended Euclidean, verification, and RSA-CRT demo</span>
+</div>
+
+<div class="tool-layout" id="toolLayout">
+
+  <!-- ═══ LEFT PANEL ═══ -->
+  <aside class="left-panel">
+
+    <div class="panel-section">
+      <div class="section-label">System of Congruences</div>
+      <div class="cong-header">
+        <span class="cong-header__col">x ≡</span>
+        <span class="cong-header__col">aᵢ (remainder)</span>
+        <span class="cong-header__col">nᵢ (modulus)</span>
+        <span class="cong-header__col">Coprime?</span>
+        <span class="cong-header__remove"></span>
+      </div>
+      <div id="cong-rows"></div>
+      <div class="cong-actions">
+        <button class="btn btn--secondary" id="btn-add-row" onclick="addCongruenceRow()">+ Add equation</button>
+      </div>
+      <div id="input-error" class="input-error"></div>
+      <div id="coprime-status"></div>
+      <button class="btn btn--primary" style="margin-top:10px;width:100%" onclick="loadCustom()">✓ Load Input</button>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Preset Examples</div>
+      <div class="presets">
+        <button class="btn-preset" onclick="loadPreset(0)">Classic (mod 3,5,7)</button>
+        <button class="btn-preset" onclick="loadPreset(1)">Two moduli</button>
+        <button class="btn-preset" onclick="loadPreset(2)">Four moduli</button>
+        <button class="btn-preset" onclick="loadPreset(3)">Large moduli</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Animation Speed</div>
+      <div class="speed-row">
+        <label>0.25×</label>
+        <input type="range" id="speed-slider" min="0.25" max="4" step="0.25" value="1" oninput="updateSpeed()" />
+        <label>4×</label>
+        <span class="speed-val" id="speed-label">1×</span>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Playback</div>
+      <div class="controls">
+        <button class="btn btn--primary"   id="btn-build" onclick="buildSteps()">⚡ Build Steps</button>
+        <button class="btn btn--secondary" id="btn-step"  onclick="stepFwd()" disabled>▶| Step</button>
+        <button class="btn btn--secondary" id="btn-play"  onclick="togglePlay()" disabled>▶ Play</button>
+        <button class="btn btn--secondary" id="btn-pause" onclick="pauseAnim()" disabled>⏸ Pause</button>
+        <button class="btn btn--danger"    id="btn-reset" onclick="resetAll()">↺ Reset</button>
+      </div>
+      <div class="status-row">
+        <span class="status-badge status--idle" id="status-badge">○ IDLE</span>
+        <span class="step-counter" id="step-counter">Step — / —</span>
+      </div>
+      <div class="status-hint" id="status-hint">Load an input or select a preset to begin</div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Step Explanation</div>
+      <div class="explanation-box" id="explanation">
+        Press <strong>Build Steps</strong>, then <strong>Play</strong> or <strong>Step</strong>.
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Live Statistics</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">GCD Steps</div>
+          <div class="stat-val stat-val--blue" id="stat-gcd">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Multiplications</div>
+          <div class="stat-val stat-val--green" id="stat-muls">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Solution x</div>
+          <div class="stat-val stat-val--orange" id="stat-x">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">N (product)</div>
+          <div class="stat-val stat-val--purple" id="stat-N">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Pseudocode — Live Highlight</div>
+      <div class="pseudocode-block" id="pseudocode-block"></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Step History (last 30)</div>
+      <div class="history-wrap">
+        <table class="history-table">
+          <thead>
+            <tr><th>#</th><th>Stage</th><th>i</th><th>Value</th><th>Result</th></tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ═══ RIGHT PANEL ═══ -->
+  <div class="right-panel">
+
+    <div class="viz-tab-bar">
+      <button class="viz-tab viz-tab--active" onclick="switchVizTab('pane-crt', this)">CRT Construction</button>
+      <button class="viz-tab" onclick="switchVizTab('pane-numline', this)">Number Lines</button>
+      <button class="viz-tab" onclick="switchVizTab('pane-rsa', this)">RSA-CRT Demo</button>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="ldot ldot--current"></span>Active step</div>
+      <div class="legend-item"><span class="ldot ldot--filled"></span>Computed</div>
+      <div class="legend-item"><span class="ldot ldot--optimal"></span>Verified ✓</div>
+      <div class="legend-item"><span class="ldot ldot--candidate"></span>Modified</div>
+    </div>
+
+    <!-- PANE: CRT Construction table (includes EXT-GCD traces inline) -->
+    <div class="viz-pane viz-pane--active" id="pane-crt">
+      <div class="viz-section-title">CRT Construction Table — rows fill in as steps progress</div>
+      <div id="crt-table-wrap">
+        <div class="crt-placeholder">Load an input and press Build Steps to begin.</div>
+      </div>
+      <div class="viz-section-title" style="margin-top:20px" id="crt-euclid-title">Extended Euclidean — back-substitution traces</div>
+      <div id="euclid-wrap"><div class="crt-placeholder">Build steps to see EXT-GCD traces.</div></div>
+      <div class="viz-section-title" style="margin-top:20px" id="crt-sum-title"></div>
+      <div id="crt-sum-wrap"></div>
+      <div class="viz-section-title" style="margin-top:16px" id="crt-verify-title"></div>
+      <div id="crt-verify-wrap"></div>
+    </div>
+
+    <!-- PANE: Number Lines -->
+    <div class="viz-pane" id="pane-numline">
+      <div class="viz-section-title">Number Lines — one per modulus, solution highlighted</div>
+      <div id="numline-wrap">
+        <div class="crt-placeholder">Build steps to see number lines.</div>
+      </div>
+    </div>
+
+    <!-- PANE: RSA-CRT Demo -->
+    <div class="viz-pane" id="pane-rsa">
+      <div class="viz-section-title">RSA-CRT Speedup Demo</div>
+      <div class="rsa-input-panel">
+        <div class="rsa-input-panel__title">RSA Parameters — run independently of the CRT solver above</div>
+        <div class="rsa-input-row">
+          <div class="rsa-input-group">
+            <label class="rsa-input-label">Prime p</label>
+            <input type="number" id="rsa-p" class="rsa-input" value="61" min="2"/>
+          </div>
+          <div class="rsa-input-group">
+            <label class="rsa-input-label">Prime q</label>
+            <input type="number" id="rsa-q" class="rsa-input" value="53" min="2"/>
+          </div>
+          <div class="rsa-input-group">
+            <label class="rsa-input-label">Message m</label>
+            <input type="number" id="rsa-m" class="rsa-input" value="42" min="1"/>
+          </div>
+          <div class="rsa-input-group">
+            <label class="rsa-input-label">Exponent d</label>
+            <input type="number" id="rsa-d" class="rsa-input" value="3" min="1"/>
+          </div>
+          <button class="btn btn--primary" style="align-self:flex-end;white-space:nowrap" onclick="runRSADemo()">▶ Run</button>
+        </div>
+        <div id="rsa-input-error" class="input-error" style="display:none"></div>
+        <div class="rsa-input-note">n = p × q (RSA modulus). Message m must satisfy 1 ≤ m &lt; n.</div>
+      </div>
+      <div id="rsa-wrap">
+        <div class="crt-placeholder">Set parameters above and click Run.</div>
+      </div>
+    </div>
+
+  </div><!-- right-panel -->
+</div><!-- tool-layout -->
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   PART 3 — Chinese Remainder Theorem
+   script.js
+════════════════════════════════════════════════════════════════ */
+
+/* ═══ 1. STATE ═══ */
+let aArr = [];     // remainders
+let nArr = [];     // moduli
+let k    = 0;      // number of congruences
+let bigN = 0;      // product of all moduli
+let steps    = [];
+let stepIdx  = 0;
+let animTimer = null;
+let speed    = 1;
+
+// Computed values (filled during step application)
+let stateNi = [];   // Nᵢ values
+let stateMi = [];   // Mᵢ values
+let stateTerms = [];// aᵢ·Nᵢ·Mᵢ terms
+let stateX  = null; // final solution
+let euclidTraces = []; // Extended GCD traces per modulus
+
+/* ═══ 2. PRESETS ═══ */
+const PRESETS = [
+  { a: [2,3,2],       n: [3,5,7],       label: 'Classic (mod 3,5,7)' },
+  { a: [1,2],         n: [3,5],         label: 'Two moduli' },
+  { a: [3,4,2,1],     n: [5,7,11,13],   label: 'Four moduli' },
+  { a: [7,11],        n: [13,17],       label: 'Large moduli' },
+];
+
+/* ═══ 2b. CONGRUENCE ROW BUILDER ═══ */
+const DEFAULT_ROWS = [
+  { a: 2, n: 3 },
+  { a: 3, n: 5 },
+  { a: 2, n: 7 },
+];
+
+function initRows(rows) {
+  const container = document.getElementById('cong-rows');
+  container.innerHTML = '';
+  rows.forEach(r => addCongruenceRow(r.a, r.n));
+}
+
+function addCongruenceRow(aVal = '', nVal = '') {
+  const container = document.getElementById('cong-rows');
+  const idx = container.children.length;
+  const row = document.createElement('div');
+  row.className = 'cong-row';
+  row.dataset.idx = idx;
+  row.innerHTML = `
+    <span class="cong-row__label">x ≡</span>
+    <input class="cong-input cong-input--a" type="number" min="0" placeholder="aᵢ"
+           value="${aVal}" oninput="validateRows()" />
+    <span class="cong-row__mod">(mod</span>
+    <input class="cong-input cong-input--n" type="number" min="2" placeholder="nᵢ"
+           value="${nVal}" oninput="validateRows()" />
+    <span class="cong-row__close">)</span>
+    <span class="cong-row__status" id="crs-${idx}"></span>
+    <button class="cong-row__remove" onclick="removeRow(this)" title="Remove">✕</button>`;
+  container.appendChild(row);
+  updateRowLabels();
+  validateRows();
+}
+
+function removeRow(btn) {
+  const row = btn.closest('.cong-row');
+  const container = document.getElementById('cong-rows');
+  if (container.children.length <= 2) return; // minimum 2
+  row.remove();
+  updateRowLabels();
+  validateRows();
+}
+
+function updateRowLabels() {
+  const rows = document.querySelectorAll('.cong-row');
+  rows.forEach((row, i) => {
+    row.dataset.idx = i;
+    const status = row.querySelector('.cong-row__status');
+    if (status) status.id = `crs-${i}`;
+  });
+}
+
+function getRowValues() {
+  const rows = document.querySelectorAll('.cong-row');
+  const a = [], n = [];
+  rows.forEach(row => {
+    a.push(parseInt(row.querySelector('.cong-input--a').value.trim(), 10));
+    n.push(parseInt(row.querySelector('.cong-input--n').value.trim(), 10));
+  });
+  return { a, n };
+}
+
+function validateRows() {
+  const { a, n } = getRowValues();
+  const rows = document.querySelectorAll('.cong-row');
+  const errEl = document.getElementById('input-error');
+  const cpEl  = document.getElementById('coprime-status');
+  errEl.style.display = 'none';
+  cpEl.innerHTML = '';
+
+  // Per-row validation
+  let hasError = false;
+  rows.forEach((row, i) => {
+    const statusEl = document.getElementById(`crs-${i}`);
+    if (!statusEl) return;
+    const ai = a[i], ni = n[i];
+    if (isNaN(ai) || isNaN(ni)) {
+      statusEl.textContent = ''; statusEl.className = 'cong-row__status'; return;
+    }
+    if (ni < 2) {
+      statusEl.textContent = 'n ≥ 2'; statusEl.className = 'cong-row__status crs-err'; hasError = true; return;
+    }
+    if (ai < 0 || ai >= ni) {
+      statusEl.textContent = `0 ≤ a < ${ni}`; statusEl.className = 'cong-row__status crs-err'; hasError = true; return;
+    }
+    statusEl.textContent = '✓'; statusEl.className = 'cong-row__status crs-ok';
+  });
+
+  if (hasError) return;
+
+  // Pairwise coprime check — show a matrix of results
+  const pairs = [];
+  let allCoprime = true;
+  for (let i = 0; i < n.length; i++) {
+    for (let j = i+1; j < n.length; j++) {
+      if (isNaN(n[i]) || isNaN(n[j])) continue;
+      const g = gcd(n[i], n[j]);
+      pairs.push({ i, j, g, ok: g === 1 });
+      if (g !== 1) allCoprime = false;
+    }
+  }
+
+  if (pairs.length === 0) return;
+
+  let html = '<div class="coprime-check">';
+  html += `<div class="coprime-check__title">${allCoprime ? '✓ All moduli are pairwise coprime' : '✗ Coprime check failed'}</div>`;
+  html += '<div class="coprime-pairs">';
+  pairs.forEach(p => {
+    const label = p.ok
+      ? `gcd(n<sub>${p.i+1}</sub>=<b>${n[p.i]}</b>, n<sub>${p.j+1}</sub>=<b>${n[p.j]}</b>) = 1 ✓`
+      : `gcd(n<sub>${p.i+1}</sub>=<b>${n[p.i]}</b>, n<sub>${p.j+1}</sub>=<b>${n[p.j]}</b>) = ${p.g} ✗`;
+    html += `<span class="cp-pair ${p.ok ? 'cp-pair--ok' : 'cp-pair--fail'}">${label}</span>`;
+  });
+  html += '</div></div>';
+  cpEl.innerHTML = html;
+}
+
+function loadPreset(i) {
+  const pr = PRESETS[i];
+  initRows(pr.a.map((ai, idx) => ({ a: ai, n: pr.n[idx] })));
+  loadCustom();
+}
+
+function loadCustom() {
+  const errEl = document.getElementById('input-error');
+  errEl.style.display = 'none';
+  const { a, n } = getRowValues();
+  try {
+    if (a.some(isNaN) || n.some(isNaN)) throw 'All fields must be filled with integers.';
+    if (a.length < 2) throw 'Need at least 2 congruences.';
+    if (a.length > 6) throw 'Maximum 6 congruences supported.';
+    if (n.some(v => v < 2)) throw 'All moduli must be ≥ 2.';
+    for (let i = 0; i < n.length; i++) {
+      if (a[i] < 0 || a[i] >= n[i])
+        throw `Row ${i+1}: remainder a = ${a[i]} must be in [0, ${n[i]}).`;
+    }
+    for (let i = 0; i < n.length; i++) {
+      for (let j = i+1; j < n.length; j++) {
+        const g = gcd(n[i], n[j]);
+        if (g !== 1)
+          throw `n${i+1} = ${n[i]} and n${j+1} = ${n[j]} are NOT coprime — gcd = ${g}. CRT requires all moduli to be pairwise coprime.`;
+      }
+    }
+  } catch(err) {
+    errEl.textContent = '⚠ ' + err;
+    errEl.style.display = 'block';
+    return;
+  }
+
+  aArr = a; nArr = n; k = a.length;
+  bigN = n.reduce((p, v) => p * v, 1);
+  resetAll();
+  setStatus('idle');
+  document.getElementById('stat-N').textContent = bigN;
+  requestAnimationFrame(() => {
+    renderNumberLines(null);
+    renderEuclidPlaceholder();
+    renderCRTTableInitial();
+  });
+}
+
+/* ═══ 3. MATH HELPERS ═══ */
+function gcd(a, b) { while (b) { [a,b] = [b, a%b]; } return a; }
+
+// Extended GCD — returns {g, s, t, trace}
+// trace is array of {a,b,q,r,s0,s1,t0,t1} rows
+function extGcd(a, b) {
+  const trace = [];
+  let old_r = a, r = b;
+  let old_s = 1, s = 0;
+  let old_t = 0, t = 1;
+  while (r !== 0) {
+    const q = Math.floor(old_r / r);
+    trace.push({ a: old_r, b: r, q, r: old_r - q*r, s0: old_s, s1: s, t0: old_t, t1: t });
+    [old_r, r]   = [r,     old_r - q*r];
+    [old_s, s]   = [s,     old_s - q*s];
+    [old_t, t]   = [t,     old_t - q*t];
+  }
+  return { g: old_r, s: old_s, t: old_t, trace };
+}
+
+function modInverse(a, m) {
+  const { g, s } = extGcd(a, m);
+  if (g !== 1) return null;
+  return ((s % m) + m) % m;
+}
+
+/* ═══ 4. PSEUDOCODE ═══ */
+const PSEUDO_LINES = [
+  { c: '<span class="pcm">// FUNCTION ExtendedGCD(a, b)</span>',
+    t: 'Subroutine that finds gcd and Bézout coefficients. Used to compute the modular inverse Mi.' },
+  { c: '<span class="pkw">IF</span> b == 0: <span class="pkw">RETURN</span> (a, 1, 0)',
+    t: 'Base case: gcd(a,0)=a. Coefficients 1 and 0 satisfy a*1+0*0=a.' },
+  { c: '(gcd, x1, y1) = ExtendedGCD(b, a <span class="pkw">mod</span> b)',
+    t: 'Recursive call. Each call reduces the problem — a mod b is always smaller than b.' },
+  { c: 'x = y1 &nbsp;&nbsp; y = x1 - (a // b) * y1',
+    t: 'Back-substitution: adjust Bézout coefficients on the way back up the recursion.' },
+  { c: '<span class="pkw">RETURN</span> (gcd, x, y) <span class="pcm">// a*x + b*y = gcd</span>',
+    t: 'When called as ExtGCD(Ni, ni): returned x is the modular inverse of Ni mod ni.' },
+  { c: '<span class="pcm">// FUNCTION CRT(a[1..k], n[1..k])</span>',
+    t: 'Main CRT algorithm. Finds the unique x in [0,N) satisfying all k congruences.' },
+  { c: 'N = 1 &nbsp; <span class="pkw">FOR</span> i=1 <span class="pkw">TO</span> k: N *= n[i]',
+    t: 'Step 1: N = product of all moduli. The solution is unique in [0, N).' },
+  { c: 'x = 0',
+    t: 'Initialise the result accumulator. Each basis term will be added here.' },
+  { c: '<span class="pkw">FOR</span> i = 1 <span class="pkw">TO</span> k:',
+    t: 'Loop over each congruence x ≡ a[i] (mod n[i]).' },
+  { c: '  Ni = N / n[i] <span class="pcm">// capital N ÷ lowercase n</span>',
+    t: 'Step 2: Ni is N with n[i] removed. It equals 0 mod every other modulus.' },
+  { c: '  (gcd, u, v) = ExtendedGCD(Ni, n[i])',
+    t: 'Step 3: find u such that Ni * u ≡ 1 (mod n[i]). gcd=1 guaranteed (pairwise coprime).' },
+  { c: '  Mi = u mod n[i]  <span class="pkw">IF</span> Mi < 0: Mi += n[i]',
+    t: 'Reduce u into [0, n[i]). Add n[i] if negative. This is Mi, the modular inverse.' },
+  { c: '  x += a[i] * Ni * Mi',
+    t: 'Step 4: add the basis term for this equation. It hits remainder a[i] and 0 for all others.' },
+  { c: '<span class="pkw">RETURN</span> x <span class="pkw">mod</span> N',
+    t: 'Reduce mod N to get the unique solution in [0, N). This is the final answer.' },
+];
+
+
+function initPseudocode() {
+  const el = document.getElementById('pseudocode-block');
+  el.innerHTML = PSEUDO_LINES.map((l, i) => `
+    <div class="pseudo-line-i" id="ipl-${i}">
+      <span class="ilnum">${String(i+1).padStart(2)}</span>
+      <span class="ilcode">${l.c}</span>
+      <span class="iltip">${l.t}</span>
+    </div>`).join('');
+}
+
+function highlightPseudo(idx) {
+  document.querySelectorAll('.pseudo-line-i').forEach(el => el.classList.remove('active'));
+  if (idx != null) document.getElementById(`ipl-${idx}`)?.classList.add('active');
+}
+
+/* ═══ 5. LECTURE TABS ═══ */
+document.getElementById('lectureTabs').addEventListener('click', e => {
+  const btn = e.target.closest('.ltab');
+  if (!btn) return;
+  document.querySelectorAll('.ltab').forEach(t => t.classList.remove('ltab--active'));
+  btn.classList.add('ltab--active');
+  document.querySelectorAll('.lecture__section').forEach(s => s.classList.add('hidden'));
+  document.getElementById(btn.dataset.target)?.classList.remove('hidden');
+});
+
+/* ═══ 6. STEP BUILDER ═══ */
+function buildSteps() {
+  if (!k) return;
+  resetState();
+  steps = [];
+
+  // Pre-compute extended GCD traces
+  const Ni = nArr.map((_, i) => bigN / nArr[i]);
+  euclidTraces = Ni.map((ni, i) => extGcd(ni, nArr[i]));
+  const Mi = Ni.map((ni, i) => {
+    const { g, s } = euclidTraces[i];
+    return g === 1 ? ((s % nArr[i]) + nArr[i]) % nArr[i] : null;
+  });
+  const terms = aArr.map((a, i) => a * Ni[i] * Mi[i]);
+  const rawSum = terms.reduce((s, v) => s + v, 0);
+  const x = rawSum % bigN;
+
+  // ── Step 0: announce N ──
+  steps.push({ type: 'announce-N', pseudo: 5,
+    explain: `<strong>Step 1:</strong> Compute N = ${nArr.join(' × ')} = <strong>${bigN}</strong>. The solution is unique in [0, ${bigN}).` });
+  steps.push({ type: 'compute-N', pseudo: 6,
+    explain: `N = ${bigN}. All answers are unique modulo N.` });
+
+  // ── Steps for each i ──
+  for (let i = 0; i < k; i++) {
+    steps.push({ type: 'loop-i', i, pseudo: 8,
+      explain: `<strong>Congruence ${i+1}:</strong> x ≡ ${aArr[i]} (mod ${nArr[i]})` });
+
+    // Compute Ni
+    steps.push({ type: 'compute-Ni', i, Ni: Ni[i], pseudo: 9,
+      explain: `N${i+1} = N / n${i+1} = ${bigN} / ${nArr[i]} = <strong>${Ni[i]}</strong>` });
+
+    // Extended GCD steps
+    const trace = euclidTraces[i];
+    steps.push({ type: 'start-extgcd', i, Ni: Ni[i], ni: nArr[i], pseudo: 10,
+      explain: `Extended Euclidean: find inverse of ${Ni[i]} mod ${nArr[i]}.` });
+
+    trace.trace.forEach((row, rowIdx) => {
+      steps.push({ type: 'extgcd-row', i, rowIdx, row, pseudo: 10,
+        explain: `EXT-GCD: ${row.a} = ${row.q}·${row.b} + ${row.r} &nbsp; (s=${row.s0}, t=${row.t0})` });
+    });
+
+    // Compute Mi
+    steps.push({ type: 'compute-Mi', i, Mi: Mi[i], Ni: Ni[i], ni: nArr[i], pseudo: 11,
+      explain: `M${i+1} = ${Ni[i]}⁻¹ mod ${nArr[i]} = <strong>${Mi[i]}</strong>&nbsp; Check: ${Ni[i]}·${Mi[i]} mod ${nArr[i]} = ${(Ni[i]*Mi[i]) % nArr[i]} ✓` });
+  }
+
+  // ── Combine ──
+  steps.push({ type: 'announce-combine', pseudo: 8,
+    explain: `<strong>Step 4:</strong> Combine — x = Σ aᵢ·Nᵢ·Mᵢ mod ${bigN}` });
+
+  for (let i = 0; i < k; i++) {
+    steps.push({ type: 'compute-term', i, term: terms[i], pseudo: 12,
+      explain: `Term ${i+1}: a${i+1}·N${i+1}·M${i+1} = ${aArr[i]}·${Ni[i]}·${Mi[i]} = <strong>${terms[i]}</strong>` });
+  }
+
+  steps.push({ type: 'compute-sum', rawSum, x, pseudo: 12,
+    explain: `Sum = ${terms.join(' + ')} = ${rawSum} → x = ${rawSum} mod ${bigN} = <strong>${x}</strong>` });
+
+  steps.push({ type: 'result', x, pseudo: 13,
+    explain: `<strong>Solution: x = ${x}</strong> (unique in [0, ${bigN}))` });
+
+  // ── Verify ──
+  steps.push({ type: 'announce-verify', pseudo: 13,
+    explain: `<strong>Step 5: Verify</strong> that x = ${x} satisfies all congruences.` });
+
+  for (let i = 0; i < k; i++) {
+    const got = x % nArr[i];
+    steps.push({ type: 'verify-i', i, x, got, expected: aArr[i], ok: got === aArr[i], pseudo: 13,
+      explain: `${x} mod ${nArr[i]} = <strong>${got}</strong> ${got === aArr[i] ? '✓ matches a'+(i+1)+'='+aArr[i] : '✗ MISMATCH — expected '+aArr[i]}` });
+  }
+
+  steps.push({ type: 'done', x, pseudo: 13,
+    explain: `<strong>✓ Complete!</strong> x = ${x} satisfies all ${k} congruences. Next, check the RSA-CRT Demo tab.` });
+
+  // Store computed values
+  stateNi = Ni; stateMi = Mi; stateTerms = terms; stateX = x;
+
+  document.getElementById('step-counter').textContent = `Step 0 / ${steps.length}`;
+  setStatus('ready');
+  document.getElementById('btn-step').disabled  = false;
+  document.getElementById('btn-play').disabled  = false;
+  document.getElementById('btn-pause').disabled = false;
+  renderCRTTableInitial();
+  renderNumberLines(null);
+}
+
+/* ═══ 7. STEP APPLICATION ═══ */
+// Persistent display state
+let dispNi    = [];  // shown Ni values (null = not yet)
+let dispMi    = [];  // shown Mi values
+let dispTerms = [];  // shown terms
+let dispSum   = null;
+let dispX     = null;
+let dispVerify = [];
+let gcdStep   = 0;
+let mulStep   = 0;
+let activeEuclidI = -1;
+let activeEuclidRow = -1;
+
+function applyStep(idx) {
+  const s = steps[idx];
+  if (!s) return;
+
+  document.getElementById('step-counter').textContent = `Step ${idx+1} / ${steps.length}`;
+  document.getElementById('explanation').innerHTML = s.explain || '';
+  highlightPseudo(s.pseudo);
+
+  switch (s.type) {
+    case 'announce-N':
+    case 'compute-N':
+      document.getElementById('stat-N').textContent = bigN;
+      renderCRTTable(s);
+      break;
+
+    case 'loop-i':
+      renderCRTTable(s);
+      break;
+
+    case 'compute-Ni':
+      dispNi[s.i] = s.Ni;
+      mulStep++;
+      document.getElementById('stat-muls').textContent = mulStep;
+      renderCRTTable(s);
+      break;
+
+    case 'start-extgcd':
+      activeEuclidI   = s.i;
+      activeEuclidRow = -1;
+      renderEuclid(s.i, -1);
+      renderCRTTable(s);
+      break;
+
+    case 'extgcd-row':
+      gcdStep++;
+      document.getElementById('stat-gcd').textContent = gcdStep;
+      activeEuclidI   = s.i;
+      activeEuclidRow = s.rowIdx;
+      renderEuclid(s.i, s.rowIdx);
+      renderCRTTable(s);
+      break;
+
+    case 'compute-Mi':
+      dispMi[s.i] = s.Mi;
+      mulStep++;
+      document.getElementById('stat-muls').textContent = mulStep;
+      activeEuclidI   = s.i;
+      activeEuclidRow = euclidTraces[s.i].trace.length; // mark done
+      renderEuclid(s.i, euclidTraces[s.i].trace.length);
+      renderCRTTable(s);
+      break;
+
+    case 'announce-combine':
+      renderCRTTable(s);
+      break;
+
+    case 'compute-term':
+      dispTerms[s.i] = s.term;
+      mulStep += 2;
+      document.getElementById('stat-muls').textContent = mulStep;
+      renderCRTTable(s);
+      renderSumRow(s);
+      break;
+
+    case 'compute-sum':
+      dispSum = s.rawSum;
+      dispX   = s.x;
+      renderCRTTable(s);
+      renderSumRow(s);
+      break;
+
+    case 'result':
+      dispX = s.x;
+      document.getElementById('stat-x').textContent = s.x;
+      renderNumberLines(s.x);
+      renderCRTTable(s);
+      break;
+
+    case 'announce-verify':
+      renderCRTTable(s);
+      break;
+
+    case 'verify-i':
+      dispVerify[s.i] = s.ok;
+      renderVerify(s);
+      renderCRTTable(s);
+      break;
+
+    case 'done':
+      setStatus('done');
+      if (nArr.length>=2) renderRSADemoWith(nArr[0], nArr[1], Math.max(2,(s.x||1)%Math.min(nArr[0],nArr[1])), 3);
+      break;
+  }
+
+  addHistory(idx+1, s);
+}
+
+/* ═══ 8. CRT TABLE RENDERING ═══ */
+function renderCRTTableInitial() {
+  if (!k) return;
+  const wrap = document.getElementById('crt-table-wrap');
+  wrap.innerHTML = buildCRTTableHTML(-1, null);
+}
+
+function renderCRTTable(s) {
+  const wrap = document.getElementById('crt-table-wrap');
+  wrap.innerHTML = buildCRTTableHTML(s.i ?? -1, s);
+}
+
+function buildCRTTableHTML(activeI, s) {
+  const cols = ['i', 'aᵢ', 'nᵢ', 'Nᵢ = N/nᵢ', 'Mᵢ = Nᵢ⁻¹ mod nᵢ', 'term = aᵢ·Nᵢ·Mᵢ'];
+  let html = `<div class="crt-table-outer"><table class="crt-table">
+    <thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+
+  for (let i = 0; i < k; i++) {
+    const isActive = (activeI === i);
+    html += `<tr>`;
+    html += `<td>${i+1}</td>`;
+    html += `<td>${aArr[i]}</td>`;
+    html += `<td>${nArr[i]}</td>`;
+    html += tdCell(dispNi[i], isActive && s?.type === 'compute-Ni');
+    html += tdCell(dispMi[i], isActive && s?.type === 'compute-Mi');
+    html += tdCell(dispTerms[i], isActive && s?.type === 'compute-term');
+    html += `</tr>`;
+  }
+
+  html += `</tbody></table></div>`;
+
+  // N display
+  html += `<div style="padding:10px 14px;font-family:var(--font-mono);font-size:12px;color:var(--text2)">
+    N = ${bigN} &nbsp;|&nbsp; k = ${k} congruences
+  </div>`;
+
+  return html;
+}
+
+function tdCell(val, isActive) {
+  if (val == null) return `<td class="empty">—</td>`;
+  if (isActive)    return `<td class="active">${val}</td>`;
+  return `<td class="done">${val}</td>`;
+}
+
+/* ═══ 9. SUM ROW RENDERING ═══ */
+function renderSumRow(s) {
+  const titleEl = document.getElementById('crt-sum-title');
+  const wrapEl  = document.getElementById('crt-sum-wrap');
+  titleEl.textContent = 'Step 4 — Sum of basis terms';
+
+  let html = `<div class="crt-sum-section"><div class="crt-sum-row">`;
+  for (let i = 0; i < k; i++) {
+    const v = dispTerms[i];
+    const isActive = (s.type === 'compute-term' && s.i === i);
+    const cls = v == null ? '' : (isActive ? 'crt-sum-term--active' : 'crt-sum-term--done');
+    html += `<span class="crt-sum-term ${cls}">${v ?? '?'}</span>`;
+    if (i < k-1) html += `<span class="crt-sum-op">+</span>`;
+  }
+  html += `<span class="crt-sum-op">=</span>`;
+  html += `<span class="crt-sum-term ${dispSum != null ? 'crt-sum-term--result' : ''}">${dispSum ?? '?'}</span>`;
+  html += `</div>`;
+  if (dispX != null) {
+    html += `<div style="font-family:var(--font-mono);font-size:13px;color:var(--green);margin-top:6px">
+      x = ${dispSum} mod ${bigN} = <strong>${dispX}</strong>
+    </div>`;
+  }
+  html += `</div>`;
+  wrapEl.innerHTML = html;
+}
+
+/* ═══ 10. VERIFY RENDERING ═══ */
+function renderVerify(s) {
+  const titleEl = document.getElementById('crt-verify-title');
+  const wrapEl  = document.getElementById('crt-verify-wrap');
+  if (!dispX == null) return;
+  titleEl.textContent = 'Step 5 — Verification';
+
+  let html = `<div class="verify-grid">`;
+  for (let i = 0; i < k; i++) {
+    const isComputed = dispVerify[i] != null;
+    const ok = dispVerify[i] === true;
+    const got = dispX != null ? dispX % nArr[i] : null;
+    html += `<div class="verify-card ${isComputed && ok ? 'verify-card--ok' : ''}">
+      <div class="verify-card__eq">x mod ${nArr[i]}</div>
+      <div class="verify-card__val">${got ?? '—'}</div>
+      <div class="verify-card__check">${isComputed ? (ok ? '✓ equals a'+(i+1)+'='+aArr[i] : '✗ expected '+aArr[i]) : ''}</div>
+    </div>`;
+  }
+  html += `</div>`;
+  wrapEl.innerHTML = html;
+}
+
+/* ═══ 11. NUMBER LINES ═══ */
+function renderNumberLines(x) {
+  const wrap = document.getElementById('numline-wrap');
+  if (!k) { wrap.innerHTML = '<div class="crt-placeholder">Load input first.</div>'; return; }
+
+  let html = '';
+  for (let i = 0; i < k; i++) {
+    const ni = nArr[i];
+    const ai = aArr[i];
+    const W = 100; // percent width
+    html += `<div class="numline-section">
+      <div class="numline-label">mod ${ni} — x ≡ ${ai} (mod ${ni})</div>
+      <div class="numline-track">
+        <div class="numline-bar"></div>`;
+
+    // Ticks at 0, 1, …, ni
+    for (let t = 0; t <= ni; t++) {
+      const pct = (t / ni * 90 + 2).toFixed(1);
+      const isSol = (x != null && t === x % ni && t === ai);
+      const isRes = (t === ai);
+      const cls = x != null && t === (x % bigN === x ? x % ni : -1) ? 'numline-tick--solution'
+                : isRes ? 'numline-tick--residue' : '';
+      html += `<div class="numline-tick ${cls}" style="left:${pct}%">
+        <div class="numline-tick__mark"></div>
+        <div class="numline-tick__label">${t}</div>
+      </div>`;
+    }
+
+    // Highlight all multiples-of-ni + ai
+    const maxVal = (x != null ? Math.max(bigN, (x || 1)) : bigN);
+    const matches = [];
+    for (let v = ai; v <= maxVal; v += ni) matches.push(v);
+
+    // Show residue dot
+    const pctA = (ai / ni * 90 + 2).toFixed(1);
+    html += `<div class="numline-dot numline-dot--residue" style="left:${pctA}%"></div>`;
+
+    html += `</div>`;
+
+    // Show congruence class cells
+    html += `<div class="numline-modgroup">`;
+    for (let t = 0; t <= bigN; t++) {
+      if (t % ni !== ai) continue;
+      const isSol = (x != null && t === x);
+      html += `<span class="numline-congruence-cell ${isSol ? 'numline-congruence-cell--solution' : 'numline-congruence-cell--match'}">${t}</span>`;
+    }
+    html += `</div></div>`;
+  }
+
+  if (x != null) {
+    html += `<div class="highlight-box highlight-box--green" style="margin-top:12px">
+      <span class="highlight-box__label">Solution</span>
+      x = <strong>${x}</strong> is the only value in [0, ${bigN}) that appears in <em>all</em> congruence classes above.
+    </div>`;
+  }
+
+  wrap.innerHTML = html;
+}
+
+/* ═══ 12. EXTENDED EUCLIDEAN RENDERING — back-substitution ═══ */
+function renderEuclidPlaceholder() {
+  document.getElementById('euclid-wrap').innerHTML = '<div class="crt-placeholder">Build steps to see Extended Euclidean traces.</div>';
+}
+
+function backSubstitutionHTML(Ni, ni, trace) {
+  // Phase 1: division steps
+  let divHTML = `<div class="bs-div-chain">`;
+  trace.trace.forEach((row, i) => {
+    const isOne = (row.r === 1);
+    const isStop = (row.r === 0);
+    const cls = isOne ? 'bs-div-row--found' : '';
+    if (isStop) {
+      divHTML += `<div class="bs-div-row"><span class="bs-div-expr" style="color:var(--text3)">${row.a} = ${row.q} × ${row.b} + 0 &nbsp; → <b>stop</b></span></div>`;
+    } else {
+      divHTML += `<div class="bs-div-row ${cls}">
+        <span class="bs-div-expr">${row.a} = ${row.q} × ${row.b} + <span class="${isOne ? 'bs-rem--one' : 'bs-rem'}">${row.r}</span></span>
+        <span class="bs-div-note">${isOne ? '→ remainder <strong>1</strong> — stop ✓' : `→ remainder ${row.r}`}</span>
+      </div>`;
+    }
+  });
+  divHTML += `</div>`;
+
+  // Phase 2: back-substitution
+  // Work backwards: find the row where r=1, express 1 in terms of Ni and ni
+  const steps = trace.trace.filter(r => r.r !== 0);
+  const oneRow = steps.findIndex(r => r.r === 1);
+  if (oneRow < 0) return divHTML + `<div class="bs-sub-chain"><div class="bs-sub-row">Could not find remainder 1.</div></div>`;
+
+  // Build substitution chain bottom-up
+  let subSteps = [];
+  // Express 1 from the row where r=1: 1 = a - q*b
+  const r = steps[oneRow];
+  subSteps.push({ label: `From: ${r.a} = ${r.q} × ${r.b} + 1`, expr: `1 = ${r.a} − ${r.q} × ${r.b}` });
+
+  // Substitute upwards
+  // Track current expression as {coefNi, coefNi_complement} over the two original numbers
+  let exprA = 1, exprB = -r.q; // 1 = exprA * r.a + exprB * r.b
+  let curA = r.a, curB = r.b;
+
+  for (let j = oneRow - 1; j >= 0; j--) {
+    const prev = steps[j];
+    // curB appears in expression; prev says: curB = prev.a - prev.q * (something)
+    // Actually: prev row: prev.a = prev.q * prev.b + prev.r  → prev.r = prev.a - prev.q * prev.b
+    // curB should equal prev.r
+    if (prev.r !== curB) break;
+    const newExprB = exprA; // coefficient of prev.a
+    const newExprBb = exprB + (-exprA * prev.q); // was: exprB for curB, but curB = prev.a - prev.q*prev.b
+    // 1 = exprA * curA + exprB * curB
+    //   = exprA * curA + exprB * (prev.a - prev.q * prev.b)
+    //   = exprA * curA + exprB * prev.a - exprB * prev.q * prev.b
+    // new curA = prev.b (= old curA's denominator), new curB = prev.a
+    const tmpA = curA, tmpB = curB;
+    const newCoefPrevA = exprB;
+    const newCoefPrevB = exprA + (-exprB * prev.q); // wait, need to rethink
+    // Let me use absolute tracking:
+    // after: 1 = exprA * curA + exprB * curB
+    // substitute curB → prev.a - prev.q * prev.b  (since prev.r = curB = prev.a - prev.q*prev.b)
+    const newA_coef = exprA;
+    const newPrevA_coef = exprB;
+    const newPrevB_coef = -exprB * prev.q;
+    // new expression: exprA * curA + newPrevA_coef * prev.a + newPrevB_coef * prev.b
+    // curA must be prev.b for this to collapse
+    if (curA === prev.b) {
+      const finalCoefPrevB = newA_coef + newPrevB_coef;
+      const finalCoefPrevA = newPrevA_coef;
+      subSteps.push({
+        label: `Substitute ${curB} = ${prev.a} − ${prev.q} × ${prev.b}:`,
+        expr: `1 = ${finalCoefPrevA > 0 ? finalCoefPrevA : '('+finalCoefPrevA+')'} × ${prev.a} + ${finalCoefPrevB > 0 ? finalCoefPrevB : '('+finalCoefPrevB+')'} × ${prev.b}`
+      });
+      exprA = finalCoefPrevA;
+      exprB = finalCoefPrevB;
+      curA = prev.a;
+      curB = prev.b;
+    }
+  }
+
+  // Final answer: coefficient of Ni
+  const rawCoef = exprA; // coefficient of Ni in 1 = coef*Ni + ...*ni
+  const Mi = ((rawCoef % ni) + ni) % ni;
+
+  let subHTML = `<div class="bs-sub-chain">`;
+  subSteps.forEach((s, idx) => {
+    const isLast = idx === subSteps.length - 1;
+    subHTML += `<div class="bs-sub-row ${isLast ? 'bs-sub-row--result' : ''}">
+      <span class="bs-sub-step">${s.label}</span>
+      <span class="bs-sub-expr">${s.expr.replace(String(Ni), `<span class="tc-p">${Ni}</span>`).replace(new RegExp(`\\b${ni}\\b`,'g'), `<span class="tc-o">${ni}</span>`)}</span>
+    </div>`;
+  });
+  subHTML += `</div>`;
+
+  const conclusionHTML = `<div class="bs-conclusion">
+    <div class="bs-conclusion__line">Coefficient of <span class="tc-p">${Ni}</span> is <strong>${rawCoef}</strong>.</div>
+    ${rawCoef < 0 || rawCoef !== Mi ? `<div class="bs-conclusion__line">Reduce mod ${ni}: ${rawCoef} mod ${ni} = <strong class="tc-g">${Mi}</strong></div>` : `<div class="bs-conclusion__line">Already positive: <strong class="tc-g">${Mi}</strong></div>`}
+  </div>
+  <div class="we-inv-trace__check">Check: ${Ni} × ${Mi} = ${Ni*Mi}, &nbsp; ${Ni*Mi} mod ${ni} = ${(Ni*Mi)%ni} ✓</div>
+  <div class="we-inv-result" style="margin-top:8px">M = <strong>${Mi}</strong></div>`;
+
+  return divHTML + subHTML + conclusionHTML;
+}
+
+function renderEuclid(activeI, activeRow) {
+  if (!euclidTraces.length) return;
+  const wrap = document.getElementById('euclid-wrap');
+  let html = '';
+
+  for (let i = 0; i < k; i++) {
+    const trace = euclidTraces[i];
+    const Ni = bigN / nArr[i];
+    const ni = nArr[i];
+    const Mi = stateMi[i] ?? modInverse(Ni, ni);
+    const isDone = (i < activeI) || (i === activeI && activeRow >= trace.trace.length);
+    const isActive = (i === activeI);
+    const isVisible = isDone || isActive;
+
+    html += `<div class="euclid-block" style="margin-bottom:16px">
+      <div class="euclid-block__header">
+        M${i+1} — inverse of N${i+1} = ${Ni} modulo n${i+1} = ${ni}
+        <span style="font-size:11px;font-family:var(--font-mono);color:var(--text2);font-weight:400">Need: ${Ni} × M${i+1} ≡ 1 (mod ${ni})</span>
+      </div>`;
+
+    if (isVisible) {
+      html += `<div style="padding:14px 16px">`;
+      html += `<div class="bs-phase-label">Phase 1 — Euclidean Division</div>`;
+      html += backSubstitutionHTML(Ni, ni, trace);
+      html += `</div>`;
+    } else {
+      html += `<div class="crt-placeholder" style="padding:12px">Waiting...</div>`;
+    }
+    html += `</div>`;
+  }
+
+  wrap.innerHTML = html || '<div class="crt-placeholder">Build steps to see EXT-GCD traces.</div>';
+}
+
+/* ═══ 13. RSA-CRT DEMO ═══ */
+function runRSADemo() {
+  const errEl = document.getElementById('rsa-input-error');
+  if (errEl) errEl.style.display = 'none';
+  const p = parseInt(document.getElementById('rsa-p').value, 10);
+  const q = parseInt(document.getElementById('rsa-q').value, 10);
+  const m = parseInt(document.getElementById('rsa-m').value, 10);
+  const d = parseInt(document.getElementById('rsa-d').value, 10);
+  if (isNaN(p)||isNaN(q)||isNaN(m)||isNaN(d)||p<2||q<2||m<1||d<1) {
+    if (errEl) { errEl.textContent='⚠ All fields must be integers. p and q must be ≥ 2.'; errEl.style.display='block'; }
+    return;
+  }
+  const n = p * q;
+  if (m >= n) {
+    if (errEl) { errEl.textContent=`⚠ Message m=${m} must be < n=p×q=${n}.`; errEl.style.display='block'; }
+    return;
+  }
+  renderRSADemoWith(p, q, m, d);
+}
+
+
+function renderRSADemoWith(p, q, m, d) {
+  const x = null; // not used directly
+  const wrap = document.getElementById('rsa-wrap');
+
+  const n = p * q;
+
+  // Naive
+  const naive = modPow(m, d, n);
+
+  // CRT sub-problems
+  const mp = modPow(m, d, p);   // m^d mod p
+  const mq = modPow(m, d, q);   // m^d mod q
+
+  // CRT combine: solve system  r ≡ mp (mod p),  r ≡ mq (mod q)
+  const Np = q, Nq = p;                          // N1=q, N2=p
+  const Mp = modInverse(Np, p);                  // q^-1 mod p
+  const Mq = modInverse(Nq, q);                  // p^-1 mod q
+  const term1 = mp * Np * Mp;
+  const term2 = mq * Nq * Mq;
+  const rawSum = term1 + term2;
+  const combined = rawSum % n;
+
+  const naiveBits = Math.ceil(Math.log2(n + 1));
+  const splitBits = Math.ceil(Math.log2(p + 1));
+
+  wrap.innerHTML = `
+  <div class="rsa-section">
+    <div class="rsa-section__title">RSA Decryption — using CRT to split and recombine</div>
+    <div class="rsa-params">
+      <span class="rsa-param"><span class="rsa-param__label">p</span><span class="rsa-param__val">${p}</span></span>
+      <span class="rsa-param"><span class="rsa-param__label">q</span><span class="rsa-param__val">${q}</span></span>
+      <span class="rsa-param"><span class="rsa-param__label">n = p×q</span><span class="rsa-param__val">${n}</span></span>
+      <span class="rsa-param"><span class="rsa-param__label">message m</span><span class="rsa-param__val">${m}</span></span>
+      <span class="rsa-param"><span class="rsa-param__label">exponent d</span><span class="rsa-param__val">${d}</span></span>
+    </div>
+    <div class="rsa-goal">Goal: compute m<sup>d</sup> mod n = ${m}<sup>${d}</sup> mod ${n}</div>
+  </div>
+
+  <div class="rsa-section">
+    <div class="rsa-section__title">Step 1 — Split into two smaller sub-problems (mod p and mod q)</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:12px">
+      Instead of working mod ${n} (large), compute mod ${p} and mod ${q} separately.
+      Each number is about half the size, so each operation is much cheaper.
+    </p>
+    <div class="rsa-grid">
+      <div class="rsa-card rsa-card--p">
+        <div class="rsa-card__label">Sub-problem 1 — mod p = ${p}</div>
+        <div class="rsa-card__expr">m<sup>d</sup> mod p = ${m}<sup>${d}</sup> mod ${p}</div>
+        <div class="rsa-card__result">${mp}</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:6px">This is r₁ = ${mp}</div>
+      </div>
+      <div class="rsa-card rsa-card--q">
+        <div class="rsa-card__label">Sub-problem 2 — mod q = ${q}</div>
+        <div class="rsa-card__expr">m<sup>d</sup> mod q = ${m}<sup>${d}</sup> mod ${q}</div>
+        <div class="rsa-card__result">${mq}</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:6px">This is r₂ = ${mq}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rsa-section">
+    <div class="rsa-section__title">Step 2 — Apply CRT to recombine: find x such that x ≡ r₁ (mod p) and x ≡ r₂ (mod q)</div>
+
+    <div class="rsa-crt-steps">
+      <div class="rsa-crt-step">
+        <div class="rsa-crt-step__num">a</div>
+        <div class="rsa-crt-step__body">
+          <div class="rsa-crt-step__label">Compute N = p × q (already known)</div>
+          <div class="rsa-crt-step__expr">N = ${p} × ${q} = ${n}</div>
+        </div>
+      </div>
+      <div class="rsa-crt-step">
+        <div class="rsa-crt-step__num">b</div>
+        <div class="rsa-crt-step__body">
+          <div class="rsa-crt-step__label">Compute N₁ = N ÷ p and N₂ = N ÷ q</div>
+          <div class="rsa-crt-step__expr">N₁ = ${n} ÷ ${p} = ${Np} &nbsp;&nbsp; N₂ = ${n} ÷ ${q} = ${Nq}</div>
+        </div>
+      </div>
+      <div class="rsa-crt-step">
+        <div class="rsa-crt-step__num">c</div>
+        <div class="rsa-crt-step__body">
+          <div class="rsa-crt-step__label">Find modular inverses M₁ = N₁⁻¹ mod p and M₂ = N₂⁻¹ mod q</div>
+          <div class="rsa-crt-step__expr">M₁ = ${Np}⁻¹ mod ${p} = ${Mp} &nbsp;&nbsp; (check: ${Np}×${Mp} mod ${p} = ${(Np*Mp)%p} ✓)</div>
+          <div class="rsa-crt-step__expr">M₂ = ${Nq}⁻¹ mod ${q} = ${Mq} &nbsp;&nbsp; (check: ${Nq}×${Mq} mod ${q} = ${(Nq*Mq)%q} ✓)</div>
+        </div>
+      </div>
+      <div class="rsa-crt-step">
+        <div class="rsa-crt-step__num">d</div>
+        <div class="rsa-crt-step__body">
+          <div class="rsa-crt-step__label">Build each basis term: aᵢ × Nᵢ × Mᵢ</div>
+          <div class="rsa-crt-step__expr">Term 1: r₁ × N₁ × M₁ = ${mp} × ${Np} × ${Mp} = ${term1}</div>
+          <div class="rsa-crt-step__expr">Term 2: r₂ × N₂ × M₂ = ${mq} × ${Nq} × ${Mq} = ${term2}</div>
+        </div>
+      </div>
+      <div class="rsa-crt-step rsa-crt-step--result">
+        <div class="rsa-crt-step__num">e</div>
+        <div class="rsa-crt-step__body">
+          <div class="rsa-crt-step__label">Sum and reduce mod N</div>
+          <div class="rsa-crt-step__expr">${term1} + ${term2} = ${rawSum}</div>
+          <div class="rsa-crt-step__expr">x = ${rawSum} mod ${n} = <strong style="color:var(--green);font-size:16px">${combined}</strong></div>
+          <div style="font-size:11px;color:var(--green);margin-top:6px">Verify: ${combined} mod ${p} = ${combined%p} ${combined%p===mp?'✓':'✗'} &nbsp;&nbsp; ${combined} mod ${q} = ${combined%q} ${combined%q===mq?'✓':'✗'}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rsa-section">
+    <div class="rsa-section__title">Step 3 — Confirm: CRT result matches naive computation</div>
+    <div class="rsa-grid">
+      <div class="rsa-card" style="border-color:var(--orange)">
+        <div class="rsa-card__label" style="color:var(--orange)">Naive: m<sup>d</sup> mod n directly</div>
+        <div class="rsa-card__expr">${m}<sup>${d}</sup> mod ${n}</div>
+        <div class="rsa-card__result" style="color:var(--orange)">${naive}</div>
+      </div>
+      <div class="rsa-card rsa-card--combined">
+        <div class="rsa-card__label">CRT result</div>
+        <div class="rsa-card__expr">Combined from mod ${p} and mod ${q}</div>
+        <div class="rsa-card__result">${combined} &nbsp; ${combined === naive ? '✓ Match!' : '⚠ Mismatch'}</div>
+      </div>
+    </div>
+
+    <div class="rsa-speedup-bar" style="margin-top:16px">
+      <div class="rsa-speedup-bar__title">Why This Is ~4× Faster for Real RSA (2048-bit keys)</div>
+      <div class="rsa-bar-row">
+        <span class="rsa-bar-label">Naive (mod n, ${naiveBits} bits)</span>
+        <div class="rsa-bar-track"><div class="rsa-bar-fill rsa-bar-fill--naive" style="width:100%">cost ∝ ${naiveBits}²</div></div>
+      </div>
+      <div class="rsa-bar-row">
+        <span class="rsa-bar-label">CRT (2 × mod ${splitBits} bits)</span>
+        <div class="rsa-bar-track">
+          <div class="rsa-bar-fill rsa-bar-fill--crt" style="width:${Math.round(2*splitBits*splitBits/(naiveBits*naiveBits)*100)}%">
+            cost ∝ 2 × ${splitBits}²
+          </div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--text2);margin-top:10px;line-height:1.8">
+        Modular exponentiation cost ∝ (bit-length)². Halving the bit-length → ¼ cost per sub-problem.
+        Two sub-problems = 2 × ¼ = <strong style="color:var(--green)">½ the total cost</strong> ≈ <strong style="color:var(--green)">4× speedup</strong> in practice.
+      </div>
+    </div>
+  </div>`;
+}
+
+function modPow(base, exp, mod) {
+  let result = 1;
+  base = base % mod;
+  while (exp > 0) {
+    if (exp % 2 === 1) result = (result * base) % mod;
+    exp = Math.floor(exp / 2);
+    base = (base * base) % mod;
+  }
+  return result;
+}
+
+/* ═══ 14. HISTORY ═══ */
+let historyRows = [];
+
+function addHistory(num, s) {
+  const tbody = document.getElementById('history-body');
+  const stage = s.type.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  const i = s.i != null ? s.i+1 : '—';
+  const val = s.Ni ?? s.Mi ?? s.term ?? s.x ?? '—';
+  const result = s.type === 'verify-i' ? (s.ok ? '✓' : '✗') :
+                 s.type === 'result'   ? `x=${s.x}` : '';
+
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${num}</td><td>${stage}</td><td>${i}</td><td>${val}</td><td>${result}</td>`;
+  tr.style.cursor = 'pointer';
+  tr.addEventListener('click', () => jumpTo(num-1));
+  historyRows.push(tr);
+  if (historyRows.length > 30) { historyRows.shift(); tbody.removeChild(tbody.firstChild); }
+  tbody.appendChild(tr);
+  tbody.parentElement.scrollTop = tbody.parentElement.scrollHeight;
+}
+
+function jumpTo(targetIdx) {
+  pauseAnim();
+  stopAnim();
+  stepIdx = 0;
+  resetDisplayState();
+  historyRows = [];
+  document.getElementById('stat-gcd').textContent  = '0';
+  document.getElementById('stat-muls').textContent = '0';
+  document.getElementById('history-body').innerHTML  = '';
+  document.getElementById('step-counter').textContent = 'Step — / —';
+  document.getElementById('explanation').innerHTML =
+    'Press <strong>Build Steps</strong>, then <strong>Play</strong> or <strong>Step</strong>.';
+  document.querySelectorAll('.pseudo-line-i').forEach(el => el.classList.remove('active'));
+  document.getElementById('crt-sum-title').textContent = '';
+  document.getElementById('crt-sum-wrap').innerHTML  = '';
+  document.getElementById('crt-verify-title').textContent = '';
+  document.getElementById('crt-verify-wrap').innerHTML = '';
+  renderCRTTableInitial();
+  for (let i = 0; i <= targetIdx; i++) applyStep(i);
+  stepIdx = targetIdx + 1;
+  document.getElementById('step-counter').textContent = `Step ${stepIdx} / ${steps.length}`;
+  setStatus(stepIdx >= steps.length ? 'done' : 'paused');
+}
+
+/* ═══ 15. PLAYBACK ═══ */
+function stepFwd() {
+  if (!steps.length || stepIdx >= steps.length) return;
+  stopAnim();
+  applyStep(stepIdx++);
+  if (stepIdx >= steps.length) setStatus('done');
+  else setStatus('stepping');
+}
+
+function togglePlay() {
+  if (animTimer) { pauseAnim(); return; }
+  if (!steps.length || stepIdx >= steps.length) return;
+  setStatus('playing');
+  runNext();
+}
+
+function runNext() {
+  if (stepIdx >= steps.length) { setStatus('done'); stopAnim(); return; }
+  applyStep(stepIdx++);
+  animTimer = setTimeout(runNext, 800 / speed);
+}
+
+function pauseAnim() {
+  stopAnim();
+  if (steps.length && stepIdx >= steps.length) setStatus('done');
+  else if (steps.length) setStatus('paused');
+}
+
+function stopAnim() { if (animTimer) { clearTimeout(animTimer); animTimer = null; } }
+
+function updateSpeed() {
+  speed = parseFloat(document.getElementById('speed-slider').value);
+  document.getElementById('speed-label').textContent = speed + '×';
+}
+
+/* ═══ 16. RESET ═══ */
+function resetDisplayState() {
+  dispNi = []; dispMi = []; dispTerms = [];
+  dispSum = null; dispX = null; dispVerify = [];
+  gcdStep = 0; mulStep = 0;
+  activeEuclidI = -1; activeEuclidRow = -1;
+}
+
+function resetState() {
+  stopAnim();
+  steps = []; stepIdx = 0;
+  historyRows = [];
+  resetDisplayState();
+
+  document.getElementById('stat-gcd').textContent  = '0';
+  document.getElementById('stat-muls').textContent = '0';
+  document.getElementById('stat-x').textContent    = '—';
+  document.getElementById('history-body').innerHTML = '';
+  document.getElementById('step-counter').textContent = 'Step — / —';
+  document.getElementById('explanation').innerHTML =
+    'Press <strong>Build Steps</strong>, then <strong>Play</strong> or <strong>Step</strong>.';
+  document.getElementById('crt-sum-title').textContent = '';
+  document.getElementById('crt-sum-wrap').innerHTML   = '';
+  document.getElementById('crt-verify-title').textContent = '';
+  document.getElementById('crt-verify-wrap').innerHTML    = '';
+  document.getElementById('rsa-wrap').innerHTML =
+    '<div class="crt-placeholder">Complete the CRT solve to see the RSA demo.</div>';
+  document.querySelectorAll('.pseudo-line-i').forEach(el => el.classList.remove('active'));
+}
+
+function resetAll() {
+  resetState();
+  setStatus('idle');
+  document.getElementById('btn-step').disabled  = true;
+  document.getElementById('btn-play').disabled  = true;
+  document.getElementById('btn-pause').disabled = true;
+  document.getElementById('step-counter').textContent = 'Step — / —';
+  if (k) {
+    renderCRTTableInitial();
+    renderNumberLines(null);
+    renderEuclidPlaceholder();
+  }
+}
+
+/* ═══ 17. STATUS ═══ */
+const STATUS_MAP = {
+  idle:     'status--idle',
+  ready:    'status--ready',
+  playing:  'status--playing',
+  stepping: 'status--stepping',
+  paused:   'status--paused',
+  done:     'status--done'
+};
+const STATUS_DOTS = { idle:'○', ready:'●', playing:'▶', stepping:'▶|', paused:'⏸', done:'✓' };
+const STATUS_HINTS = {
+  idle:     'Load an input or select a preset to begin',
+  ready:    'Steps built — press Play or Step to begin',
+  playing:  'Animation running — press Pause to stop',
+  stepping: 'Stepping — press Play to animate or Step to advance',
+  paused:   'Paused — press Play to continue',
+  done:     'Complete — check the RSA-CRT Demo tab'
+};
+
+function setStatus(s) {
+  const el = document.getElementById('status-badge');
+  const hint = document.getElementById('status-hint');
+  el.className   = 'status-badge ' + (STATUS_MAP[s] || STATUS_MAP.idle);
+  el.textContent = (STATUS_DOTS[s] || '○') + ' ' + s.toUpperCase();
+  if (hint) hint.textContent = STATUS_HINTS[s] || '';
+}
+
+function switchVizTab(paneId, btn) {
+  document.querySelectorAll('.viz-pane').forEach(p => p.classList.remove('viz-pane--active'));
+  document.querySelectorAll('.viz-tab').forEach(t => t.classList.remove('viz-tab--active'));
+  document.getElementById(paneId).classList.add('viz-pane--active');
+  btn.classList.add('viz-tab--active');
+}
+
+/* ═══ 18. COLLAPSIBLE LECTURE ═══ */
+let lectureOpen = true;
+
+function toggleLecture() {
+  lectureOpen = !lectureOpen;
+  const body  = document.getElementById('lectureBody');
+  const icon  = document.getElementById('lectureToggleIcon');
+  const label = document.getElementById('lectureToggleLabel');
+  if (lectureOpen) {
+    body.style.maxHeight = body.scrollHeight + 'px';
+    body.style.opacity   = '1';
+    icon.textContent  = '▲';
+    label.textContent = 'Hide Educational Content';
+    setTimeout(() => { body.style.maxHeight = 'none'; }, 420);
+  } else {
+    body.style.maxHeight = body.scrollHeight + 'px';
+    requestAnimationFrame(() => {
+      body.style.maxHeight = '0px';
+      body.style.opacity   = '0';
+    });
+    icon.textContent  = '▼';
+    label.textContent = 'Show Educational Content';
+  }
+}
+
+window.addEventListener('load', () => {
+  const body = document.getElementById('lectureBody');
+  if (body) { body.style.maxHeight = 'none'; body.style.opacity = '1'; }
+});
+
+/* ═══ 19. STARTUP ═══ */
+initPseudocode();
+initRows(DEFAULT_ROWS);
+setStatus('idle');
+document.getElementById('btn-step').disabled  = true;
+document.getElementById('btn-play').disabled  = true;
+document.getElementById('btn-pause').disabled = true;
+
+</script>
+</body>
+</html>

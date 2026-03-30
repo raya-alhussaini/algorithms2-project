@@ -1,0 +1,3478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DP: Optimal Binary Search Trees — CLO-1</title>
+  <style>
+/* ════════════════════════════════════════════════════════════
+   VARIABLES & RESET
+════════════════════════════════════════════════════════════════ */
+:root {
+  --bg:          #0d1117;
+  --surface:     #161b22;
+  --surface2:    #1c2333;
+  --border:      #30363d;
+  --border-soft: #21262d;
+
+  --blue:        #58a6ff;
+  --blue-dim:    #1a2e40;
+  --green:       #3fb950;
+  --green-dim:   #1f3a1f;
+  --purple:      #d2a8ff;
+  --purple-dim:  #2d1b69;
+  --orange:      #ffa657;
+  --orange-dim:  #2e2416;
+  --red:         #ff7b72;
+
+  --text:        #e6edf3;
+  --text2:       #8b949e;
+  --text3:       #484f58;
+
+  --highlight:   rgba(56,139,253,0.15);
+  --active-line: rgba(56,139,253,0.25);
+  --font-mono:   'Courier New', Courier, monospace;
+  --radius:      8px;
+  --radius-lg:   12px;
+  --shadow:      0 4px 24px rgba(0,0,0,.55);
+  --shadow-sm:   0 2px 8px rgba(0,0,0,.4);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SITE HEADER
+════════════════════════════════════════════════════════════════ */
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+}
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 52px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+.site-header__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.2px;
+  flex: 1;
+}
+.site-header__right { color: var(--text2); font-size: 12px; }
+.site-header__ref {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+/* Badges */
+.badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 20px;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+.badge--course { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+.badge--clo    { background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple); }
+.badge--part   { background: var(--blue); color: #0d1117; }
+
+/* ════════════════════════════════════════════════════════════
+   PART SELECTOR
+════════════════════════════════════════════════════════════════ */
+.part-selector {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.part-selector__inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.part-selector__label {
+  font-size: 11px;
+  color: var(--text2);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+.part-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface2);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+}
+.part-tab:hover:not(.part-tab--disabled) {
+  border-color: var(--blue);
+}
+.part-tab--active {
+  border-color: var(--blue);
+  background: var(--blue-dim);
+}
+.part-tab--disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.part-tab__num {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--text2);
+}
+.part-tab--active .part-tab__num { color: var(--blue); }
+.part-tab__name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+.part-tab__clo {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text2);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.part-tab--active .part-tab__clo {
+  background: var(--purple-dim);
+  color: var(--purple);
+  border-color: var(--purple);
+}
+
+/* ════════════════════════════════════════════════════════════
+   COLLAPSIBLE LECTURE
+════════════════════════════════════════════════════════════════ */
+.lecture-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: var(--surface2);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  padding: 9px 24px;
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.lecture-toggle:hover { background: var(--surface); color: var(--text); }
+.lecture-body {
+  overflow: hidden;
+  transition: max-height 0.4s ease, opacity 0.3s ease;
+  opacity: 1;
+}
+
+/* ════════════════════════════════════════════════════════════
+   LECTURE SECTION
+════════════════════════════════════════════════════════════════ */
+.lecture {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px 40px;
+}
+
+/* ── Lecture Tabs ── */
+.lecture__tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 32px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lecture__tabs::-webkit-scrollbar { display: none; }
+
+.ltab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.ltab:hover { color: var(--text); }
+.ltab--active { color: var(--blue); border-bottom-color: var(--blue); }
+
+/* ── Section Visibility ── */
+.lecture__section { }
+.hidden { display: none; }
+
+/* ── Typography ── */
+.lecture__h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.lecture__h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 24px 0 10px;
+}
+.lecture__p {
+  color: var(--text);
+  line-height: 1.8;
+  margin-bottom: 16px;
+}
+.lecture__p strong { color: var(--blue); font-weight: 700; }
+.lecture__p em { color: var(--blue); font-style: normal; }
+/* Blue bold globally in all educational content areas */
+.step-item strong,
+.highlight-box strong,
+.formula-block__expr strong,
+.edu-text strong,
+.concept-box strong { color: var(--blue); font-weight: 700; }
+.lecture__p code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--orange);
+}
+
+/* ── Info Cards ── */
+.card-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.info-card {
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+.info-card--blue   { background: var(--blue-dim);   border-color: var(--blue); }
+.info-card--green  { background: var(--green-dim);  border-color: var(--green); }
+.info-card--purple { background: var(--purple-dim); border-color: var(--purple); }
+.info-card--orange { background: var(--orange-dim); border-color: var(--orange); }
+.info-card__icon  { font-size: 22px; margin-bottom: 6px; }
+.info-card__title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text); margin-bottom: 6px; }
+.info-card__val   { font-size: 16px; font-weight: 700; color: var(--text); font-family: var(--font-mono); }
+.info-card--blue   .info-card__val { color: var(--blue); }
+.info-card--green  .info-card__val { color: var(--green); }
+.info-card--purple .info-card__val { color: var(--purple); }
+.info-card--orange .info-card__val { color: var(--orange); }
+.info-card__note  { font-size: 10px; color: var(--text); margin-top: 4px; opacity: 0.75; }
+
+/* ── Highlight Boxes ── */
+.highlight-box {
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin: 20px 0;
+  font-size: 13px;
+  line-height: 1.7;
+  position: relative;
+  padding-left: 52px;
+}
+.highlight-box--blue   { background: var(--blue-dim);   border: 1px solid var(--blue);   color: var(--text); }
+.highlight-box--green  { background: var(--green-dim);  border: 1px solid var(--green);  color: var(--text); }
+.highlight-box--orange { background: var(--orange-dim); border: 1px solid var(--orange); color: var(--text); }
+.highlight-box__label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 6px;
+}
+.highlight-box--blue   .highlight-box__label { color: var(--blue); }
+.highlight-box--green  .highlight-box__label { color: var(--green); }
+.highlight-box--orange .highlight-box__label { color: var(--orange); }
+
+/* ── Formula Blocks ── */
+.formula-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+.formula-block--large { padding: 18px 22px; }
+.formula-block__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--blue);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.formula-block__expr {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text);
+}
+.formula-block__note { color: var(--text2); font-size: 12px; display: block; margin-top: 6px; }
+
+/* ── Table Explainer ── */
+.table-explainer { margin: 20px 0; }
+.table-explainer__title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text2);
+  margin-bottom: 10px;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.data-table th {
+  background: var(--surface);
+  color: var(--text2);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+.data-table td {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  text-align: center;
+  color: var(--text);
+}
+.data-table tr:nth-child(even) td { background: var(--surface); }
+
+/* ── Three Tables Block ── */
+.three-tables {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+.three-tables__item {
+  border-radius: var(--radius);
+  padding: 16px;
+  border: 1px solid var(--border);
+}
+.three-tables__item--blue   { background: var(--blue-dim);   border-color: var(--blue); }
+.three-tables__item--green  { background: var(--green-dim);  border-color: var(--green); }
+.three-tables__item--purple { background: var(--purple-dim); border-color: var(--purple); }
+.three-tables__name {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.three-tables__item--blue   .three-tables__name { color: var(--blue); }
+.three-tables__item--green  .three-tables__name { color: var(--green); }
+.three-tables__item--purple .three-tables__name { color: var(--purple); }
+.three-tables__desc { font-size: 12px; color: var(--text); line-height: 1.6; }
+
+/* ── Worked Example ── */
+.worked-setup {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 24px;
+}
+.worked-setup__block { }
+.worked-setup__title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text2);
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.worked-setup__row { display: flex; gap: 10px; flex-wrap: wrap; }
+.wkey {
+  background: var(--blue-dim);
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+}
+.wval {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--orange);
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.wval--dim { color: var(--text2); }
+
+.step-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.step-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 12px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.9;
+}
+.step-val { color: var(--orange); font-weight: 700; }
+.step-val--opt { color: var(--green); font-weight: 700; font-size: 14px; }
+
+/* ── Pseudocode (lecture) ── */
+.pseudo-full {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  margin-bottom: 24px;
+}
+.pseudo-full__header {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.pseudo-full__body { padding: 8px 0; }
+.pline {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  padding: 4px 16px 4px 0;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-radius: 4px;
+}
+.pline:hover { background: var(--highlight); }
+.pline:hover .ptip { display: block; }
+.pline--blank { height: 8px; }
+.pln {
+  color: var(--text3);
+  text-align: right;
+  padding-right: 12px;
+  user-select: none;
+  font-size: 11px;
+  line-height: 22px;
+}
+.pcode { color: var(--text); white-space: pre; line-height: 22px; }
+.pkw  { color: var(--purple); }
+.pcm  { color: var(--text3); }
+.ptip {
+  display: none;
+  position: absolute;
+  left: 32px;
+  top: calc(100% + 2px);
+  z-index: 200;
+  background: var(--surface);
+  border: 1px solid var(--blue);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  font-size: 12px;
+  color: var(--text);
+  width: calc(100% - 32px);
+  max-width: 600px;
+  white-space: normal;
+  line-height: 1.6;
+  pointer-events: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+.ptip::before {
+  content: '▸ ';
+  color: var(--blue);
+  font-weight: 700;
+}
+
+/* Last pseudocode line tooltip — show upward */
+.pline--last { margin-bottom: 110px; }
+.ptip--up {
+  top: auto !important;
+  bottom: calc(100% + 2px) !important;
+}
+
+/* ── Complexity Grid ── */
+.complexity-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+.complexity-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+}
+.complexity-item--total {
+  background: var(--blue-dim);
+  border-color: var(--blue);
+}
+.complexity-item__label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.complexity-item__val   { font-size: 18px; font-weight: 700; font-family: var(--font-mono); color: var(--text); }
+.complexity-item--total .complexity-item__val { color: var(--blue); }
+.complexity-item__note  { font-size: 10px; color: var(--text2); margin-top: 4px; }
+
+/* ── Strategy Comparison Table ── */
+.strategy-table-wrap {
+  overflow-x: auto;
+  margin: 16px 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.strategy-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.strategy-table th,
+.strategy-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  text-align: left;
+  color: var(--text);
+}
+.strategy-table th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  background: var(--surface2);
+  border-bottom: 2px solid var(--border);
+}
+.strategy-table tbody tr:last-child td { border-bottom: none; }
+.strategy-table tbody tr:hover td { background: var(--highlight); }
+.strategy-table td strong { color: var(--blue); }
+.strategy-table td em { color: var(--text2); font-style: italic; }
+
+.strategy-table__label {
+  font-weight: 700;
+  color: var(--text2);
+  font-size: 12px;
+  white-space: nowrap;
+  background: var(--surface);
+  width: 160px;
+}
+/* Column header accent colors */
+.sth--bal   { color: var(--orange); border-bottom-color: var(--orange) !important; }
+.sth--greed { color: var(--purple); border-bottom-color: var(--purple) !important; }
+.sth--opt   { color: var(--green);  border-bottom-color: var(--green)  !important; }
+
+/* Yes / No / Partial tags */
+.stag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.stag--yes     { background: var(--green-dim);  color: var(--green);  border: 1px solid var(--green); }
+.stag--no      { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange); }
+.stag--partial { background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple); }
+.reconstruction-trace {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+}
+.rtrace-step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.rtrace-step--left  { border-left: 3px solid var(--green); }
+.rtrace-step--right { border-left: 3px solid var(--purple); }
+.rtrace-call {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.rtrace-step--left  .rtrace-call { color: var(--green); }
+.rtrace-step--right .rtrace-call { color: var(--purple); }
+.rtrace-body {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.rtrace-line {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.7;
+}
+.rtrace-line strong { color: var(--blue); }
+.rtrace-key  { color: var(--blue);   font-weight: 700; }
+.rtrace-null { color: var(--orange); font-style: italic; }
+.rtrace-result {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--green);
+  font-weight: 700;
+}
+.rtrace-result strong { color: var(--green); }
+.rtrace-children {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-left: 28px;
+}
+
+/* ── Tree Diagram ── */
+.tree-diagram-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin: 16px 0;
+}
+.tree-diagram-svg {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  margin: 24px auto 0;
+}
+
+/* Cost breakdown table */
+.tree-cost-breakdown {
+  border-top: 1px solid var(--border);
+  padding: 18px 24px 20px;
+  background: var(--surface2);
+}
+.tcb-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text2);
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.tcb-formula { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.tcb-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.tcb-lhs  { color: var(--blue); font-weight: 700; min-width: 60px; }
+.tcb-eq   { color: var(--text2); }
+.tcb-rhs  { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.tcb-op   { color: var(--text2); }
+.tcb-term { padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+.tcb-term--root  { background: var(--blue-dim);   color: var(--blue);   border: 1px solid var(--blue); }
+.tcb-term--leaf  { background: var(--green-dim);  color: var(--green);  border: 1px solid var(--green); }
+.tcb-term--dummy { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange); }
+.tcb-result {
+  color: var(--green);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 2px 10px;
+  background: var(--green-dim);
+  border: 1px solid var(--green);
+  border-radius: 6px;
+}
+.tcb-legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.tcb-legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); }
+.tcb-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.tcb-dot--root  { background: var(--blue);   }
+.tcb-dot--leaf  { background: var(--green);  }
+.tcb-dot--dummy { background: var(--orange); }
+
+@media (max-width: 700px) {
+  .rtrace-children { grid-template-columns: 1fr; }
+}
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--surface2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 0;
+  text-align: center;
+  justify-content: center;
+}
+.section-divider__label {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text2);
+}
+
+/* ════════════════════════════════════════════════════════════
+   TOOL HEADER
+════════════════════════════════════════════════════════════════ */
+.tool-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.tool-header__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.tool-header__sub {
+  font-size: 12px;
+  color: var(--text2);
+}
+
+/* ════════════════════════════════════════════════════════════
+   TOOL LAYOUT (two-column interactive)
+════════════════════════════════════════════════════════════════ */
+.tool-layout {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  height: calc(100vh - 49px - 44px - 51px); /* full-ish height below header */
+  min-height: 600px;
+  overflow: hidden;
+}
+
+/* ════════════════════════════════════════════════════════════
+   LEFT PANEL
+════════════════════════════════════════════════════════════════ */
+.left-panel {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.panel-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--text2);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+/* Input */
+.input-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 9px; }
+.input-row label { font-size: 12px; color: var(--text2); }
+.input-row input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  width: 100%;
+  transition: border-color 0.2s;
+}
+.input-row input:focus { outline: none; border-color: var(--blue); }
+.input-note { font-size: 11px; color: var(--text3); }
+.input-error { color: var(--red); font-size: 11px; margin-top: 5px; display: none; }
+
+/* Presets */
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn-preset {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-preset:hover { border-color: var(--blue); color: var(--blue); }
+
+/* Speed */
+.speed-row { display: flex; align-items: center; gap: 10px; }
+.speed-row label { font-size: 11px; color: var(--text2); white-space: nowrap; }
+.speed-row input[type=range] { flex: 1; accent-color: var(--blue); cursor: pointer; }
+.speed-val { font-size: 12px; color: var(--blue); font-family: var(--font-mono); min-width: 30px; }
+
+/* Buttons */
+.controls { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn {
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn--primary   { background: var(--blue);    color: #0d1117; }
+.btn--secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn--danger    { background: #da3633;         color: #fff; }
+.btn--primary:not(:disabled):hover   { background: #79c0ff; }
+.btn--secondary:not(:disabled):hover { border-color: var(--blue); color: var(--blue); }
+.btn--danger:not(:disabled):hover    { background: #f85149; }
+
+/* Status */
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.status-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+.status--idle     { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+.status--ready    { background: var(--blue-dim);   color: var(--blue);   border: 1px solid var(--blue); }
+.status--playing  { background: var(--green-dim);  color: var(--green);  border: 1px solid var(--green); animation: status-pulse 1.4s ease-in-out infinite; }
+.status--stepping { background: var(--blue-dim);   color: var(--blue);   border: 1px solid var(--blue); }
+.status--paused   { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange); }
+.status--done     { background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple); }
+
+@keyframes status-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(88,166,255,0.4); }
+  50%       { opacity: 0.85; box-shadow: 0 0 0 4px rgba(88,166,255,0); }
+}
+.step-counter { font-size: 12px; color: var(--text); font-family: var(--font-mono); }
+.status-hint {
+  font-size: 10px;
+  color: var(--text2);
+  margin-top: 5px;
+  padding: 0 2px;
+  font-style: italic;
+  min-height: 14px;
+  transition: color 0.2s;
+}
+
+/* Explanation */
+.explanation-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  min-height: 58px;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+.stat-label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-val   { font-size: 20px; font-weight: 700; font-family: var(--font-mono); }
+.stat-val--blue   { color: var(--blue); }
+.stat-val--green  { color: var(--green); }
+.stat-val--orange { color: var(--orange); }
+.stat-val--purple { color: var(--purple); }
+
+/* Pseudocode (interactive, left panel) */
+.pseudocode-block {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.pseudo-line-i {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+  position: relative;
+}
+.pseudo-line-i:hover { background: var(--highlight); }
+.pseudo-line-i.active {
+  background: var(--active-line) !important;
+  border-left: 3px solid var(--blue);
+  padding-left: 7px;
+}
+.pseudo-line-i .ilnum { color: var(--text3); min-width: 16px; user-select: none; font-size: 10px; padding-top: 1px; }
+.pseudo-line-i .ilcode { color: var(--text); white-space: pre; }
+.pseudo-line-i .iltip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 2px);
+  z-index: 300;
+  background: var(--surface2);
+  border: 1px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-size: 11px;
+  color: var(--text);
+  width: 100%;
+  min-width: 220px;
+  white-space: normal;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  line-height: 1.5;
+}
+.pseudo-line-i:hover .iltip { display: block; }
+/* Add a small arrow indicator */
+.pseudo-line-i .iltip::before {
+  content: '▸ ';
+  color: var(--blue);
+  font-size: 10px;
+}
+
+/* History */
+.history-wrap {
+  max-height: 180px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.history-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.history-table th {
+  background: var(--bg);
+  color: var(--text2);
+  padding: 4px 7px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  position: sticky; top: 0;
+}
+.history-table td { padding: 4px 7px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
+.history-table tr:hover td { background: var(--highlight); color: var(--text); cursor: pointer; }
+.history-table tr.hist-current td { background: var(--active-line); color: var(--text); }
+
+/* ════════════════════════════════════════════════════════════
+   RIGHT PANEL
+════════════════════════════════════════════════════════════════ */
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* Viz tabs */
+.viz-tab-bar {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 14px;
+}
+.viz-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.viz-tab:hover { color: var(--text); }
+.viz-tab--active { color: var(--blue); border-bottom-color: var(--blue); }
+
+/* Legend */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text2);
+}
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.ldot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.ldot--current   { background: #388bfd; }
+.ldot--filled    { background: var(--blue-dim); border: 1px solid var(--blue); }
+.ldot--candidate { background: var(--orange-dim); border: 1px solid var(--orange); }
+.ldot--optimal   { background: var(--green-dim); border: 1px solid var(--green); }
+
+/* Viz panes */
+.viz-pane { display: none; flex: 1; overflow: auto; padding: 16px; flex-direction: column; gap: 0; }
+.viz-pane--active { display: flex; flex-direction: column; gap: 0; }
+.viz-section-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text2);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.viz-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Live BST (top of DP Tables pane) */
+.live-bst-wrap {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: 240px;
+  margin-bottom: 4px;
+  overflow: visible;
+  transition: height 0.3s ease, min-height 0.3s ease;
+}
+.live-bst-svg {
+  display: block;
+  width: 100%;
+  min-height: 240px;
+}
+.live-bst-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text3);
+  font-size: 12px;
+  pointer-events: none;
+}
+.live-bst-placeholder.hidden { display: none; }
+
+/* Three tables side by side */
+.tables-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.table-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.table-col__label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  padding: 5px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-bottom: none;
+}
+.table-col .table-scroll {
+  border-radius: 0 0 var(--radius) var(--radius);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+}
+/* Make table cells smaller when 3-up */
+.tables-row .dp-tbl td,
+.tables-row .dp-tbl th { min-width: 38px; padding: 4px 6px; font-size: 11px; }
+
+/* DP Tables */
+.table-scroll { overflow-x: auto; margin-bottom: 4px; }
+.table-placeholder { color: var(--text3); font-size: 12px; padding: 18px 8px; }
+.dp-tbl { border-collapse: collapse; font-family: var(--font-mono); font-size: 12px; }
+.dp-tbl th {
+  background: var(--surface);
+  color: var(--text2);
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 11px;
+}
+.dp-tbl td {
+  border: 1px solid var(--border);
+  text-align: center;
+  padding: 5px 10px;
+  min-width: 54px;
+  transition: background 0.25s, color 0.25s;
+  font-size: 12px;
+}
+.dp-tbl td.empty     { color: var(--text3); }
+.dp-tbl td.hdr       { background: var(--surface); color: var(--text2); font-size: 11px; }
+.dp-tbl td.filled    { background: var(--blue-dim); color: var(--blue); }
+.dp-tbl td.current   { background: rgba(56,139,253,0.45); color: #fff; border-color: var(--blue); font-weight: 700; }
+.dp-tbl td.candidate { background: var(--orange-dim); color: var(--orange); }
+.dp-tbl td.optimal   { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+
+/* BST SVG */
+.bst-svg {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: block;
+}
+.bst-svg--small { margin-bottom: 0; }
+
+/* Comparison */
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.cmp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+  transition: border-color 0.3s;
+}
+.cmp-card.winner { border-color: var(--green); }
+.cmp-card__title  { font-size: 11px; color: var(--text); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; margin-bottom: 10px; }
+.cmp-card__cost   { font-size: 28px; font-weight: 700; font-family: var(--font-mono); }
+.cmp-card__cost--blue   { color: var(--blue); }
+.cmp-card__cost--orange { color: var(--orange); }
+.cmp-card__cost--purple { color: var(--purple); }
+.cmp-card__note   { font-size: 10px; color: var(--text2); margin-top: 5px; }
+.cmp-badge { display: inline-block; margin-top: 8px; font-size: 10px; font-weight: 700; color: var(--green); background: var(--green-dim); border-radius: 20px; padding: 2px 10px; border: 1px solid var(--green); }
+
+/* Cost bar chart */
+.cost-bar-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cost-bar-row { display: flex; align-items: center; gap: 10px; }
+.cost-bar-label { font-size: 11px; color: var(--text2); min-width: 80px; text-align: right; }
+.cost-bar-track { flex: 1; background: var(--surface2); border-radius: 4px; height: 22px; overflow: hidden; }
+.cost-bar { height: 100%; border-radius: 4px; transition: width 0.6s ease; min-width: 4px; }
+.cost-bar--opt   { background: var(--blue); }
+.cost-bar--bal   { background: var(--orange); }
+.cost-bar--greed { background: var(--purple); }
+.cost-bar-val { font-size: 12px; font-family: var(--font-mono); color: var(--text); min-width: 54px; }
+
+/* Catalan vs DP */
+.catalan-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.catalan-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-bottom: 14px; }
+.catalan-col { text-align: center; padding: 12px; border-radius: var(--radius); }
+.catalan-col--brute { background: var(--purple-dim); border: 1px solid var(--purple); }
+.catalan-col--dp    { background: var(--green-dim);  border: 1px solid var(--green); }
+.catalan-col--vs    { text-align: center; }
+.catalan-col__icon   { font-size: 20px; margin-bottom: 4px; }
+.catalan-col__label  { font-size: 11px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 2px; }
+.catalan-col__sub    { font-size: 10px; color: var(--text2); margin-bottom: 8px; }
+.catalan-col__formula{ font-family: var(--font-mono); font-size: 11px; color: var(--text2); margin-bottom: 8px; }
+.catalan-col__val    { font-size: 26px; font-weight: 700; font-family: var(--font-mono); color: var(--purple); }
+.catalan-col__val--green { color: var(--green); }
+.catalan-col__growth { font-size: 11px; color: var(--text2); margin-top: 4px; font-family: var(--font-mono); }
+.catalan-vs-label { font-size: 22px; font-weight: 700; color: var(--orange); margin-bottom: 6px; }
+.catalan-vs-arrow { font-size: 18px; color: var(--text2); margin-bottom: 6px; }
+.catalan-vs-note  { font-size: 11px; color: var(--text); line-height: 1.5; }
+.catalan-scale-row { border-top: 1px solid var(--border); padding-top: 10px; }
+.catalan-scale-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text2); margin-bottom: 8px; font-weight: 700; }
+.catalan-scale-items { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+.catalan-scale-item { background: var(--surface2); border-radius: 6px; padding: 8px 6px; text-align: center; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px; }
+.csi-n   { font-size: 11px; font-weight: 700; color: var(--blue); font-family: var(--font-mono); }
+.csi-cat { font-size: 10px; color: var(--purple); }
+.csi-dp  { font-size: 10px; color: var(--green); }
+
+/* Three comparison trees */
+.compare-trees { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.compare-tree-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: visible; }
+.compare-tree-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; padding: 7px 12px; background: var(--surface2); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.compare-tree-title--opt   { color: var(--blue); }
+.compare-tree-title--bal   { color: var(--orange); }
+.compare-tree-title--greed { color: var(--purple); }
+.cmp-tree-svg { display: block; width: 100%; }
+
+/* ════════════════════════════════════════════════════════════
+   RESPONSIVE
+════════════════════════════════════════════════════════════════ */
+@media (max-width: 1100px) {
+  .card-row { grid-template-columns: repeat(2, 1fr); }
+  .complexity-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 980px) {
+  .tool-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
+  }
+  .left-panel   { height: auto; overflow-y: visible; }
+  .right-panel  { min-height: 600px; height: 600px; }
+  .three-tables { grid-template-columns: 1fr; }
+  .compare-grid { grid-template-columns: 1fr; }
+  .compare-trees { grid-template-columns: 1fr; }
+  .catalan-row { grid-template-columns: 1fr; }
+  .catalan-scale-items { grid-template-columns: repeat(2,1fr); }
+}
+
+@media (max-width: 640px) {
+  .lecture { padding: 20px 16px; }
+  .card-row { grid-template-columns: 1fr 1fr; }
+  .worked-setup { flex-direction: column; gap: 16px; }
+  .tool-header { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   RECONSTRUCTION ALGORITHM — styled pseudocode block
+════════════════════════════════════════════════════════════════ */
+.recon-algo {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 20px;
+  font-family: var(--font-mono);
+}
+.recon-algo__header {
+  background: var(--blue-dim);
+  border-bottom: 1px solid var(--blue);
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.recon-algo__body { padding: 6px 0; }
+.recon-line {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 16px;
+  font-size: 13px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border-soft);
+  position: relative;
+  cursor: default;
+  transition: background 0.15s;
+}
+.recon-line:last-child { border-bottom: none; }
+.recon-line:hover { background: var(--highlight); }
+.recon-line:hover .recon-tip { display: block; }
+
+.recon-line--guard   { background: rgba(255,123,114,0.06); }
+.recon-line--recurse { background: rgba(88,166,255,0.05); }
+.recon-line--return  { background: rgba(63,185,80,0.06); }
+
+.recon-kw      { color: var(--purple); font-weight: 700; }
+.recon-null    { color: var(--red); font-weight: 700; }
+.recon-comment { color: var(--text2); font-size: 11px; font-family: 'Segoe UI', sans-serif; flex: 1; }
+
+.recon-tip {
+  display: none;
+  position: absolute;
+  left: 16px;
+  top: calc(100% + 2px);
+  z-index: 200;
+  background: var(--surface);
+  border: 1px solid var(--blue);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  font-size: 12px;
+  font-family: 'Segoe UI', sans-serif;
+  color: var(--text);
+  width: calc(100% - 32px);
+  white-space: normal;
+  line-height: 1.6;
+  pointer-events: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+.recon-tip::before { content: '▸ '; color: var(--blue); font-weight: 700; }
+
+/* ── Application cards ── */
+.app-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 16px;
+}
+@media (max-width: 680px) { .app-cards { grid-template-columns: 1fr; } }
+
+.app-card {
+  display: flex;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  transition: border-color 0.2s;
+}
+.app-card:hover { border-color: var(--blue); }
+
+.app-card__icon {
+  font-size: 26px;
+  flex-shrink: 0;
+  line-height: 1;
+  margin-top: 2px;
+}
+.app-card__body { flex: 1; }
+.app-card__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.app-card__desc {
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.75;
+}
+
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SITE HEADER
+════════════════════════════════════════════════════════════════ -->
+<header class="site-header">
+  <div class="site-header__inner">
+    <div class="site-header__left">
+      <span class="badge badge--course">ALGORITHMS II</span>
+      <span class="badge badge--clo">CLO-1</span>
+      <span class="badge badge--part">PART 1</span>
+    </div>
+    <h1 class="site-header__title">DP: Optimal Binary Search Trees</h1>
+    <div class="site-header__right">
+      <span class="site-header__ref">CLRS Ch. 15.5</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PART SELECTOR
+════════════════════════════════════════════════════════════════ -->
+<div class="part-selector">
+  <div class="part-selector__inner">
+    <span class="part-selector__label">Select Part:</span>
+    <button class="part-tab part-tab--active" id="part-tab-1">
+      <span class="part-tab__num">01</span>
+      <span class="part-tab__name">Optimal BST</span>
+      <span class="part-tab__clo">CLO-1</span>
+    </button>
+    <button class="part-tab" onclick="window.location='PPS.html'">
+      <span class="part-tab__num">02</span>
+      <span class="part-tab__name">Parallel Prefix Sums</span>
+      <span class="part-tab__clo">CLO-2</span>
+    </button>
+    <button class="part-tab" onclick="window.location='CRT.html'">
+      <span class="part-tab__num">03</span>
+      <span class="part-tab__name">Chinese Remainder Theorem</span>
+      <span class="part-tab__clo">CLO-3</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     LECTURE SECTION  (full-width, single column, collapsible)
+════════════════════════════════════════════════════════════════ -->
+<main class="lecture" id="lecturePanel">
+
+  <!-- Collapse toggle -->
+  <button class="lecture-toggle" id="lectureToggle" onclick="toggleLecture()">
+    <span id="lectureToggleIcon">▲</span>
+    <span id="lectureToggleLabel">Hide Educational Content</span>
+  </button>
+
+  <div class="lecture-body" id="lectureBody">  <!-- ── NAV TABS ── -->
+  <nav class="lecture__tabs" id="lectureTabs">
+    <button class="ltab ltab--active" data-target="sec-overview">Overview</button>
+    <button class="ltab" data-target="sec-problem">Problem Description</button>
+    <button class="ltab" data-target="sec-explanation">How It Works</button>
+    <button class="ltab" data-target="sec-worked">Worked Example</button>
+    <button class="ltab" data-target="sec-pseudocode">Pseudocode</button>
+  </nav>
+
+  <!-- ── OVERVIEW ── -->
+  <section class="lecture__section" id="sec-overview">
+    <h2 class="lecture__h2">Overview</h2>
+
+    <div class="card-row">
+      <div class="info-card info-card--blue">
+        <div class="info-card__icon">⚡</div>
+        <div class="info-card__title">Time Complexity</div>
+        <div class="info-card__val">O(n³)</div>
+        <div class="info-card__note">with Knuth's optimization: O(n²)</div>
+      </div>
+      <div class="info-card info-card--green">
+        <div class="info-card__icon">💾</div>
+        <div class="info-card__title">Space Complexity</div>
+        <div class="info-card__val">O(n²)</div>
+        <div class="info-card__note">for three n×n tables</div>
+      </div>
+      <div class="info-card info-card--purple">
+        <div class="info-card__icon">🌳</div>
+        <div class="info-card__title">Brute Force</div>
+        <div class="info-card__val">Ω(4<sup>n</sup> / n<sup>1.5</sup>)</div>
+        <div class="info-card__note">Catalan number of BST shapes</div>
+      </div>
+      <div class="info-card info-card--orange">
+        <div class="info-card__icon">📚</div>
+        <div class="info-card__title">Technique</div>
+        <div class="info-card__val">Dynamic Programming</div>
+        <div class="info-card__note">optimal substructure + overlapping subproblems</div>
+      </div>
+    </div>
+
+    <p class="lecture__p">
+      An <strong>Optimal Binary Search Tree (OBST)</strong> is a BST constructed specifically to
+      minimize the <em>expected search cost</em> when the probability of searching each key is known
+      in advance. Unlike a balanced BST (which ignores probabilities) or a greedy BST (which only
+      looks one level at a time), the OBST uses dynamic programming to globally minimize cost across
+      all possible tree shapes.
+    </p>
+    <p class="lecture__p">
+      This problem sits in the Dynamic Programming section of CLRS (Chapter 15, Section 15.5) as a
+      canonical example of DP on interval subproblems — the same structure that appears in matrix-chain
+      multiplication and polygon triangulation.
+    </p>
+
+    <div class="highlight-box highlight-box--blue">
+      <span class="highlight-box__label">Key Insight</span>
+      Every subtree of an optimal BST is itself an optimal BST for its own keys and probabilities.
+      This <strong>optimal substructure</strong> property is what makes dynamic programming valid here.
+    </div>
+
+    <h3 class="lecture__h3">Strategy Comparison</h3>
+    <p class="lecture__p">
+      Three different strategies can build a BST from the same keys. They differ in what they
+      optimize for and how they use probability information:
+    </p>
+
+    <div class="strategy-table-wrap">
+      <table class="strategy-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th class="sth sth--bal">Balanced BST</th>
+            <th class="sth sth--greed">Greedy BST</th>
+            <th class="sth sth--opt">Optimal BST (DP)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="strategy-table__label">Goal</td>
+            <td>Minimize tree <strong>height</strong></td>
+            <td>Put the most-searched key <strong>closest to the root</strong></td>
+            <td>Minimize <strong>expected search cost</strong> globally</td>
+          </tr>
+          <tr>
+            <td class="strategy-table__label">Uses probabilities?</td>
+            <td><span class="stag stag--no">✗ No</span></td>
+            <td><span class="stag stag--partial">~ Partially</span></td>
+            <td><span class="stag stag--yes">✓ Fully</span></td>
+          </tr>
+          <tr>
+            <td class="strategy-table__label">How root is chosen</td>
+            <td>Median key by index</td>
+            <td>Key with highest pᵢ</td>
+            <td>Key minimizing e[i,r−1] + e[r+1,j] + w[i,j]</td>
+          </tr>
+          <tr>
+            <td class="strategy-table__label">Considers subtrees?</td>
+            <td><span class="stag stag--no">✗ No</span></td>
+            <td><span class="stag stag--no">✗ No — greedy, one level at a time</span></td>
+            <td><span class="stag stag--yes">✓ Yes — all subproblems solved first</span></td>
+          </tr>
+          <tr>
+            <td class="strategy-table__label">Time complexity</td>
+            <td>O(n log n) to sort, O(n) to build</td>
+            <td>O(n log n) sort + O(n²) build</td>
+            <td>O(n³) &nbsp;— or O(n²) with Knuth's optimization</td>
+          </tr>
+          <tr>
+            <td class="strategy-table__label">Guarantees optimality?</td>
+            <td><span class="stag stag--no">✗ No</span></td>
+            <td><span class="stag stag--no">✗ No — can be far from optimal</span></td>
+            <td><span class="stag stag--yes">✓ Yes — always minimum expected cost</span></td>
+          </tr>
+          <tr>
+            <td class="strategy-table__label">Example failure case</td>
+            <td>Ignores that k₁ is searched 10× more than k₅</td>
+            <td>Picks a locally good root that traps other high-frequency keys deep</td>
+            <td><em>No failure — globally optimal by construction</em></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="highlight-box highlight-box--green">
+      <span class="highlight-box__label">When does Greedy fail?</span>
+      Consider keys k₁, k₂, k₃ with p = [0.01, 0.49, 0.49] and q all ≈ 0. Greedy puts
+      k₂ or k₃ at the root (tie), leaving the other at depth 1 and k₁ at depth 2 — fine.
+      But with p = [0.40, 0.35, 0.25], greedy roots k₁ (highest prob), forcing k₂ and k₃
+      into the right subtree at depth 2+, whereas DP may choose k₂ as root to balance the
+      cost across all keys and dummy nodes.
+    </div>
+
+    <!-- ── APPLICATIONS ── -->
+    <h3 class="lecture__h3" style="margin-top:28px">Real-World Applications</h3>
+    <p class="lecture__p">
+      Any system that performs repeated lookups under a known access distribution can benefit from OBST-style optimisation:
+    </p>
+
+    <div class="app-cards">
+
+      <div class="app-card">
+        <div class="app-card__icon">🗄️</div>
+        <div class="app-card__body">
+          <div class="app-card__title">Database Index Optimisation</div>
+          <div class="app-card__desc">Arrange B-tree indexes so the most-queried value ranges sit closest to the root, reducing average lookup cost.</div>
+        </div>
+      </div>
+
+      <div class="app-card">
+        <div class="app-card__icon">📡</div>
+        <div class="app-card__body">
+          <div class="app-card__title">Network Routing Tables</div>
+          <div class="app-card__desc">Order IP prefix tries by traffic frequency so high-traffic prefixes match in fewer steps, cutting per-packet latency.</div>
+        </div>
+      </div>
+
+      <div class="app-card">
+        <div class="app-card__icon">🛒</div>
+        <div class="app-card__body">
+          <div class="app-card__title">Search &amp; Autocomplete</div>
+          <div class="app-card__desc">Weight lookup tries by query frequency so popular searches resolve faster in autocomplete and spell-check engines.</div>
+        </div>
+      </div>
+
+      <div class="app-card">
+        <div class="app-card__icon">📊</div>
+        <div class="app-card__body">
+          <div class="app-card__title">Business Decision Trees</div>
+          <div class="app-card__desc">Restructure BI decision hierarchies based on historical traversal data to minimise average evaluation depth.</div>
+        </div>
+      </div>
+
+      <div class="app-card">
+        <div class="app-card__icon">🔐</div>
+        <div class="app-card__body">
+          <div class="app-card__title">Compiler Symbol Tables</div>
+          <div class="app-card__desc">Place frequently referenced keywords and built-ins near the root to speed up identifier resolution during compilation.</div>
+        </div>
+      </div>
+
+      <div class="app-card">
+        <div class="app-card__icon">📦</div>
+        <div class="app-card__body">
+          <div class="app-card__title">Inventory &amp; Supply-Chain Lookup</div>
+          <div class="app-card__desc">Order SKU indexes by reorder frequency so fast-moving items are found in fewer comparisons, reducing fulfilment latency.</div>
+        </div>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ── PROBLEM DESCRIPTION ── -->
+  <section class="lecture__section hidden" id="sec-problem">
+    <h2 class="lecture__h2">Problem Description</h2>
+
+    <p class="lecture__p">
+      We are given <strong>n distinct keys</strong> k₁ &lt; k₂ &lt; … &lt; kₙ in sorted order. Each
+      key kᵢ has a known <em>search probability</em> pᵢ — the probability that a random search will
+      look for exactly kᵢ. We also have <strong>n+1 dummy keys</strong> d₀, d₁, …, dₙ representing
+      unsuccessful searches falling between consecutive keys, each with probability qᵢ.
+    </p>
+
+    <div class="formula-block">
+      <div class="formula-block__label">Constraint</div>
+      <div class="formula-block__expr">
+        Σ pᵢ &nbsp;+&nbsp; Σ qⱼ &nbsp;=&nbsp; 1
+        &nbsp;&nbsp;&nbsp;
+        <span class="formula-block__note">(all probabilities sum to 1)</span>
+      </div>
+    </div>
+
+    <p class="lecture__p">
+      For a BST T, the <strong>expected search cost</strong> is the average number of nodes examined
+      during a search. If a key kᵢ is at depth dᵢ in the tree (root has depth 0), we examine
+      dᵢ + 1 nodes for a successful search. Similarly, dummy key dⱼ at depth dⱼ costs dⱼ + 1
+      comparisons for an unsuccessful search.
+    </p>
+
+    <div class="formula-block">
+      <div class="formula-block__label">Expected Cost</div>
+      <div class="formula-block__expr">
+        E[search cost] = Σᵢ (depth(kᵢ)+1)·pᵢ + Σⱼ (depth(dⱼ)+1)·qⱼ
+      </div>
+    </div>
+
+    <p class="lecture__p">
+      The goal is: <strong>find the BST structure that minimizes this expected search cost</strong>.
+      A naive approach would enumerate all possible BST shapes — but there are C(n) (the n-th Catalan
+      number) such shapes, which grows as <strong>Ω(4<sup>n</sup> / n<sup>1.5</sup>)</strong> — the n-th Catalan number C(n) = C(2n, n) / (n+1). For n = 10 that is 16,796 shapes; for n = 20 it's over 6 billion. Dynamic programming brings this down to O(n³).
+    </p>
+
+
+    <div class="formula-block">
+      <div class="formula-block__label">Catalan Number — Number of Distinct BST Shapes</div>
+      <div class="formula-block__expr">
+        C(n) = C(2n, n) / (n+1) = (2n)! / ((n+1)! · n!)
+      </div>
+      <div class="formula-block__note" style="margin-top:8px">
+        C(1)=1 &nbsp;|&nbsp; C(2)=2 &nbsp;|&nbsp; C(3)=5 &nbsp;|&nbsp; C(4)=14 &nbsp;|&nbsp; C(5)=42 &nbsp;|&nbsp; C(10)=16,796 &nbsp;|&nbsp; C(15)=9,694,845
+      </div>
+    </div>
+    <div class="table-explainer">
+      <div class="table-explainer__title">Example: n = 3 keys</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Symbol</th><th>k₁</th><th>k₂</th><th>k₃</th>
+            <th>d₀</th><th>d₁</th><th>d₂</th><th>d₃</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Type</td>
+            <td>Key</td><td>Key</td><td>Key</td>
+            <td>Dummy</td><td>Dummy</td><td>Dummy</td><td>Dummy</td>
+          </tr>
+          <tr>
+            <td>Probability</td>
+            <td>p₁</td><td>p₂</td><td>p₃</td>
+            <td>q₀</td><td>q₁</td><td>q₂</td><td>q₃</td>
+          </tr>
+          <tr>
+            <td>Meaning</td>
+            <td colspan="3">Successful search hits</td>
+            <td>x &lt; k₁</td><td>k₁&lt;x&lt;k₂</td><td>k₂&lt;x&lt;k₃</td><td>x &gt; k₃</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── HOW IT WORKS ── -->
+  <section class="lecture__section hidden" id="sec-explanation">
+    <h2 class="lecture__h2">How It Works — The DP Recurrence</h2>
+
+    <p class="lecture__p">
+      The core idea: to build an optimal BST over keys k<sub>i</sub>…k<sub>j</sub>, we try every
+      possible root r (i ≤ r ≤ j). If k<sub>r</sub> is the root, its left subtree covers
+      k<sub>i</sub>…k<sub>r-1</sub> and its right subtree covers k<sub>r+1</sub>…k<sub>j</sub>.
+      We pick the r that minimizes total cost.
+    </p>
+
+    <h3 class="lecture__h3">The Three Tables</h3>
+
+    <div class="three-tables">
+      <div class="three-tables__item three-tables__item--blue">
+        <div class="three-tables__name">e[i, j]</div>
+        <div class="three-tables__desc">Expected search cost of the optimal BST for keys kᵢ … kⱼ</div>
+      </div>
+      <div class="three-tables__item three-tables__item--green">
+        <div class="three-tables__name">w[i, j]</div>
+        <div class="three-tables__desc">Total probability weight of all keys and dummies in span i…j: Σpᵣ + Σqᵣ</div>
+      </div>
+      <div class="three-tables__item three-tables__item--purple">
+        <div class="three-tables__name">root[i, j]</div>
+        <div class="three-tables__desc">The index r of the optimal root for subproblem i…j — used to reconstruct the tree</div>
+      </div>
+    </div>
+
+    <h3 class="lecture__h3">Recurrence</h3>
+
+    <div class="formula-block formula-block--large">
+      <div class="formula-block__label">Base Case (empty subtree)</div>
+      <div class="formula-block__expr">e[i, i−1] = qᵢ₋₁</div>
+    </div>
+    <div class="formula-block formula-block--large" style="margin-top: 10px;">
+      <div class="formula-block__label">Main Recurrence (span length ≥ 1)</div>
+      <div class="formula-block__expr">
+        e[i, j] = &nbsp;min<sub>i ≤ r ≤ j</sub>{ e[i, r−1] + e[r+1, j] + w[i, j] }
+      </div>
+    </div>
+    <div class="formula-block formula-block--large" style="margin-top: 10px;">
+      <div class="formula-block__label">Weight Formula — how w[i, j] is computed</div>
+      <div class="formula-block__expr">
+        w[i, i−1] = q<sub>i−1</sub> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (base case: empty subtree)<br>
+        w[i, j] = w[i, j−1] + p<sub>j</sub> + q<sub>j</sub> &nbsp;&nbsp; (add new key k<sub>j</sub> and dummy key d<sub>j</sub>)
+      </div>
+      <span class="formula-block__note">
+        w[i, j] = p<sub>i</sub> + p<sub>i+1</sub> + … + p<sub>j</sub> + q<sub>i−1</sub> + q<sub>i</sub> + … + q<sub>j</sub>
+        — the total probability mass in span [i, j].
+        Adding w[i, j] to the recurrence accounts for all nodes being pushed one level deeper when a new root is chosen.
+      </span>
+    </div>
+
+    <p class="lecture__p">
+      Why add <strong>w[i, j]</strong> every time? When key k<sub>r</sub> becomes the root, every
+      other node in the subtree is pushed down by one level, costing exactly one extra comparison per
+      node. The total extra cost is exactly the sum of all probabilities in the span — that's w[i, j].
+    </p>
+
+    <h3 class="lecture__h3">Diagonal Fill Order</h3>
+    <p class="lecture__p">
+      We fill the DP table <em>diagonally</em> — first all length-1 subproblems, then length-2, …,
+      up to length-n. This guarantees that when we compute e[i, j], the values e[i, r-1] and
+      e[r+1, j] are already known (they are shorter spans).
+    </p>
+
+    <div class="highlight-box highlight-box--green">
+      <span class="highlight-box__label">Tree Reconstruction</span>
+      Once the DP is complete, root[1, n] gives the <strong>index</strong> of the root of the full tree. Let r = root[1, n]; the root key is k<sub>r</sub>.
+      Recursively, root[1, r−1] gives the root index of the left subtree, and root[r+1, n] of the right subtree —
+      and so on until the subtrees are empty.
+    </div>
+  </section>
+
+  <!-- ── WORKED EXAMPLE ── -->
+  <section class="lecture__section hidden" id="sec-worked">
+    <h2 class="lecture__h2">Worked Example (n = 3)</h2>
+
+    <p class="lecture__p">
+      Let's trace through the algorithm step by step with 3 keys:
+    </p>
+
+    <div class="worked-setup">
+      <div class="worked-setup__block">
+        <div class="worked-setup__title">Keys</div>
+        <div class="worked-setup__row">
+          <span class="wkey">k₁</span>
+          <span class="wkey">k₂</span>
+          <span class="wkey">k₃</span>
+        </div>
+      </div>
+      <div class="worked-setup__block">
+        <div class="worked-setup__title">Search Probabilities pᵢ</div>
+        <div class="worked-setup__row">
+          <span class="wval">p₁ = 0.25</span>
+          <span class="wval">p₂ = 0.20</span>
+          <span class="wval">p₃ = 0.05</span>
+        </div>
+      </div>
+      <div class="worked-setup__block">
+        <div class="worked-setup__title">Dummy Probabilities qᵢ</div>
+        <div class="worked-setup__row">
+          <span class="wval wval--dim">q₀ = 0.10</span>
+          <span class="wval wval--dim">q₁ = 0.15</span>
+          <span class="wval wval--dim">q₂ = 0.15</span>
+          <span class="wval wval--dim">q₃ = 0.10</span>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="lecture__h3">Step 1 — Base Cases (span length = 0)</h3>
+    <p class="lecture__p">
+      Empty subtrees cost only the dummy-key probability at that position:
+    </p>
+    <div class="step-list">
+      <div class="step-item">e[1,0] = q₀ = <span class="step-val">0.10</span></div>
+      <div class="step-item">e[2,1] = q₁ = <span class="step-val">0.15</span></div>
+      <div class="step-item">e[3,2] = q₂ = <span class="step-val">0.15</span></div>
+      <div class="step-item">e[4,3] = q₃ = <span class="step-val">0.10</span></div>
+    </div>
+
+    <h3 class="lecture__h3">Step 2 — Span Length = 1</h3>
+    <p class="lecture__p">Each single key is trivially its own subtree's root:</p>
+    <div class="step-list">
+      <div class="step-item">
+        w[1,1] = q₀+p₁+q₁ = 0.10+0.25+0.15 = <span class="step-val">0.50</span><br>
+        Try r=1: e[1,0]+e[2,1]+w = 0.10+0.15+0.50 = <span class="step-val">0.75</span><br>
+        → e[1,1] = <span class="step-val--opt">0.75</span>, root[1,1] = <span class="step-val">1</span> &nbsp;<span style="color:var(--text2);font-size:12px">(index of k₁)</span>
+      </div>
+      <div class="step-item">
+        w[2,2] = q₁+p₂+q₂ = 0.15+0.20+0.15 = <span class="step-val">0.50</span><br>
+        Try r=2: e[2,1]+e[3,2]+w = 0.15+0.15+0.50 = <span class="step-val">0.80</span><br>
+        → e[2,2] = <span class="step-val--opt">0.80</span>, root[2,2] = <span class="step-val">2</span> &nbsp;<span style="color:var(--text2);font-size:12px">(index of k₂)</span>
+      </div>
+      <div class="step-item">
+        w[3,3] = q₂+p₃+q₃ = 0.15+0.05+0.10 = <span class="step-val">0.30</span><br>
+        Try r=3: e[3,2]+e[4,3]+w = 0.15+0.10+0.30 = <span class="step-val">0.55</span><br>
+        → e[3,3] = <span class="step-val--opt">0.55</span>, root[3,3] = <span class="step-val">3</span> &nbsp;<span style="color:var(--text2);font-size:12px">(index of k₃)</span>
+      </div>
+    </div>
+
+    <h3 class="lecture__h3">Step 3 — Span Length = 2</h3>
+    <div class="step-list">
+      <div class="step-item">
+        w[1,2] = w[1,1]+p₂+q₂ = 0.50+0.20+0.15 = <span class="step-val">0.85</span><br>
+        Try r=1: e[1,0]+e[2,2]+w = 0.10+0.80+0.85 = <span class="step-val">1.75</span><br>
+        Try r=2: e[1,1]+e[3,2]+w = 0.75+0.15+0.85 = <span class="step-val">1.75</span><br>
+        → e[1,2] = <span class="step-val--opt">1.75</span>, root[1,2] = <span class="step-val">1</span> &nbsp;<span style="color:var(--text2);font-size:12px">(index of k₁ — tie, pick first r)</span>
+      </div>
+      <div class="step-item">
+        w[2,3] = w[2,2]+p₃+q₃ = 0.50+0.05+0.10 = <span class="step-val">0.65</span><br>
+        Try r=2: e[2,1]+e[3,3]+w = 0.15+0.55+0.65 = <span class="step-val">1.35</span><br>
+        Try r=3: e[2,2]+e[4,3]+w = 0.80+0.10+0.65 = <span class="step-val">1.55</span><br>
+        → e[2,3] = <span class="step-val--opt">1.35</span>, root[2,3] = <span class="step-val">2</span> &nbsp;<span style="color:var(--text2);font-size:12px">(index of k₂)</span>
+      </div>
+    </div>
+
+    <h3 class="lecture__h3">Step 4 — Span Length = 3 (Full Tree)</h3>
+    <div class="step-list">
+      <div class="step-item">
+        w[1,3] = w[1,2]+p₃+q₃ = 0.85+0.05+0.10 = <span class="step-val">1.00</span><br>
+        Try r=1: e[1,0]+e[2,3]+w = 0.10+1.35+1.00 = <span class="step-val">2.45</span><br>
+        Try r=2: e[1,1]+e[3,3]+w = 0.75+0.55+1.00 = <span class="step-val">2.30</span> ← best<br>
+        Try r=3: e[1,2]+e[4,3]+w = 1.75+0.10+1.00 = <span class="step-val">2.85</span><br>
+        → e[1,3] = <span class="step-val--opt">2.30</span>, root[1,3] = <span class="step-val">2</span> &nbsp;<span style="color:var(--text2);font-size:12px">(index of k₂)</span>
+      </div>
+    </div>
+
+    <div class="highlight-box highlight-box--orange">
+      <span class="highlight-box__label">Result</span>
+      The optimal BST has <strong>k₂ as root</strong>, k₁ as left child, k₃ as right child.
+      Expected cost = <strong>2.30 comparisons</strong> per search.
+    </div>
+
+    <!-- ── TREE RECONSTRUCTION ── -->
+    <h3 class="lecture__h3">Step 5 — Tree Reconstruction (Reading the root[][] Table)</h3>
+
+    <p class="lecture__p">
+      Once the DP is complete, the <strong>root table</strong> encodes the full tree structure.
+      We reconstruct the tree recursively — starting from the full span [1, n], reading the optimal
+      root, then recursing into the left and right sub-spans. No recomputation is needed.
+    </p>
+
+    <div class="recon-algo">
+      <div class="recon-algo__header">BUILD-TREE(root, i, j)</div>
+      <div class="recon-algo__body">
+        <div class="recon-line recon-line--guard">
+          <span class="recon-kw">if</span> i &gt; j:
+          <span class="recon-comment">→ span is empty</span>
+          <span class="recon-kw">return</span> <span class="recon-null">null</span>
+          <span class="recon-tip">Base case: when the left index exceeds the right, there is no subtree here — return null (a leaf's child).</span>
+        </div>
+        <div class="recon-line">
+          r = root[i, j]
+          <span class="recon-comment">→ look up the optimal root <em>index</em> for span [i, j]</span>
+          <span class="recon-tip">Read from the root[][] table. r is an integer index (1…n), not a key name. k<sub>r</sub> is the key at position r.</span>
+        </div>
+        <div class="recon-line">
+          node.key = k<sub>r</sub>
+          <span class="recon-comment">→ this node holds key k<sub>r</sub></span>
+          <span class="recon-tip">The optimal root of span [i,j] is the r-th key. Place it at this node.</span>
+        </div>
+        <div class="recon-line recon-line--recurse">
+          node.left = <span class="recon-kw">BUILD-TREE</span>(root, i, r−1)
+          <span class="recon-comment">→ left subtree covers keys k<sub>i</sub> … k<sub>r−1</sub></span>
+          <span class="recon-tip">Recurse on the left span. All keys with index less than r belong in the left subtree.</span>
+        </div>
+        <div class="recon-line recon-line--recurse">
+          node.right = <span class="recon-kw">BUILD-TREE</span>(root, r+1, j)
+          <span class="recon-comment">→ right subtree covers keys k<sub>r+1</sub> … k<sub>j</sub></span>
+          <span class="recon-tip">Recurse on the right span. All keys with index greater than r belong in the right subtree.</span>
+        </div>
+        <div class="recon-line recon-line--return">
+          <span class="recon-kw">return</span> node
+          <span class="recon-tip">Return the completed node. The caller will attach it as a left or right child.</span>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="lecture__h3" style="margin-top:20px">Recursive Trace for our Example</h3>
+    <p class="lecture__p">Starting from the full span [1, 3] and reading from the root table:</p>
+
+    <div class="reconstruction-trace">
+
+      <div class="rtrace-step">
+        <div class="rtrace-call">BUILD-TREE(1, 3)</div>
+        <div class="rtrace-body">
+          <div class="rtrace-line">root[1,3] = <span class="rtrace-key">2</span> → r = 2 → key is <strong>k₂ → becomes the root</strong></div>
+          <div class="rtrace-line">Recurse left:&nbsp; BUILD-TREE(1, r−1) = BUILD-TREE(1, 1) → left subtree covers span [1, 1]</div>
+          <div class="rtrace-line">Recurse right: BUILD-TREE(r+1, 3) = BUILD-TREE(3, 3) → right subtree covers span [3, 3]</div>
+        </div>
+      </div>
+
+      <div class="rtrace-children">
+
+        <div class="rtrace-step rtrace-step--left">
+          <div class="rtrace-call">BUILD-TREE(1, 1) &nbsp;← left child of k₂</div>
+          <div class="rtrace-body">
+            <div class="rtrace-line">root[1,1] = <span class="rtrace-key">1</span> → r = 1 → key is <strong>k₁ → becomes this node</strong></div>
+            <div class="rtrace-line">Recurse left:&nbsp; BUILD-TREE(1, 0) → i &gt; j → <span class="rtrace-null">null</span> (empty)</div>
+            <div class="rtrace-line">Recurse right: BUILD-TREE(2, 1) → i &gt; j → <span class="rtrace-null">null</span> (empty)</div>
+            <div class="rtrace-result">→ k₁ is a <strong>leaf node</strong></div>
+          </div>
+        </div>
+
+        <div class="rtrace-step rtrace-step--right">
+          <div class="rtrace-call">BUILD-TREE(3, 3) &nbsp;← right child of k₂</div>
+          <div class="rtrace-body">
+            <div class="rtrace-line">root[3,3] = <span class="rtrace-key">3</span> → r = 3 → key is <strong>k₃ → becomes this node</strong></div>
+            <div class="rtrace-line">Recurse left:&nbsp; BUILD-TREE(3, 2) → i &gt; j → <span class="rtrace-null">null</span> (empty)</div>
+            <div class="rtrace-line">Recurse right: BUILD-TREE(4, 3) → i &gt; j → <span class="rtrace-null">null</span> (empty)</div>
+            <div class="rtrace-result">→ k₃ is a <strong>leaf node</strong></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <h3 class="lecture__h3" style="margin-top:24px">Final Tree Structure</h3>
+    <p class="lecture__p">
+      The reconstruction produces the following optimal BST. Notice that <strong>k₂ (p=0.20)</strong>
+      is at depth 0, <strong>k₁ (p=0.25)</strong> at depth 1, and <strong>k₃ (p=0.05)</strong> at depth 1.
+      Placing the highest-probability key (k₁) one level down and the lowest (k₃) at the same level
+      is optimal given all the dummy-key probabilities.
+    </p>
+
+    <div class="tree-diagram-wrap">
+
+      <!-- Tree SVG -->
+      <svg class="tree-diagram-svg" viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg">
+
+        <!-- Edge: root → left -->
+        <line x1="280" y1="80" x2="120" y2="190" stroke="#30363d" stroke-width="2"/>
+        <!-- Edge: root → right -->
+        <line x1="280" y1="80" x2="440" y2="190" stroke="#30363d" stroke-width="2"/>
+
+        <!-- Edge labels -->
+        <text x="188" y="128" text-anchor="middle" fill="#484f58" font-size="11" font-family="Segoe UI, sans-serif" font-style="italic">left</text>
+        <text x="372" y="128" text-anchor="middle" fill="#484f58" font-size="11" font-family="Segoe UI, sans-serif" font-style="italic">right</text>
+
+        <!-- ── ROOT: k₂ ── -->
+        <circle cx="280" cy="80" r="32" fill="#1a2e40" stroke="#58a6ff" stroke-width="2.5"/>
+        <!-- key label inside -->
+        <text x="280" y="84" text-anchor="middle" dominant-baseline="middle" fill="#58a6ff" font-size="15" font-family="Courier New" font-weight="700">k₂</text>
+        <!-- prob inside below key -->
+        <text x="280" y="100" text-anchor="middle" fill="#8b949e" font-size="10" font-family="Courier New">p=0.20</text>
+        <!-- annotations above -->
+        <text x="280" y="28" text-anchor="middle" fill="#ffa657" font-size="11" font-family="Segoe UI, sans-serif" font-weight="600">root[1,3]</text>
+        <text x="280" y="44" text-anchor="middle" fill="#8b949e" font-size="10" font-family="Segoe UI, sans-serif">depth 0</text>
+
+        <!-- ── LEFT: k₁ ── -->
+        <circle cx="120" cy="190" r="32" fill="#1f3a1f" stroke="#3fb950" stroke-width="2.5"/>
+        <text x="120" y="194" text-anchor="middle" dominant-baseline="middle" fill="#3fb950" font-size="15" font-family="Courier New" font-weight="700">k₁</text>
+        <text x="120" y="210" text-anchor="middle" fill="#8b949e" font-size="10" font-family="Courier New">p=0.25</text>
+        <!-- annotations: span label above-left, depth below-left -->
+        <text x="56"  y="168" text-anchor="middle" fill="#ffa657" font-size="11" font-family="Segoe UI, sans-serif" font-weight="600">root[1,1]</text>
+        <text x="56"  y="183" text-anchor="middle" fill="#8b949e" font-size="10" font-family="Segoe UI, sans-serif">depth 1</text>
+
+        <!-- ── RIGHT: k₃ ── -->
+        <circle cx="440" cy="190" r="32" fill="#1f3a1f" stroke="#3fb950" stroke-width="2.5"/>
+        <text x="440" y="194" text-anchor="middle" dominant-baseline="middle" fill="#3fb950" font-size="15" font-family="Courier New" font-weight="700">k₃</text>
+        <text x="440" y="210" text-anchor="middle" fill="#8b949e" font-size="10" font-family="Courier New">p=0.05</text>
+        <text x="504" y="168" text-anchor="middle" fill="#ffa657" font-size="11" font-family="Segoe UI, sans-serif" font-weight="600">root[3,3]</text>
+        <text x="504" y="183" text-anchor="middle" fill="#8b949e" font-size="10" font-family="Segoe UI, sans-serif">depth 1</text>
+
+      </svg>
+
+      <!-- Cost breakdown -->
+      <div class="tree-cost-breakdown">
+        <div class="tcb-title">Expected Cost Calculation</div>
+        <div class="tcb-formula">
+          <div class="tcb-row">
+            <span class="tcb-lhs">E[cost]</span>
+            <span class="tcb-eq">=</span>
+            <span class="tcb-rhs">
+              <span class="tcb-term tcb-term--root">(depth(k₂)+1)·p₂</span>
+              <span class="tcb-op">+</span>
+              <span class="tcb-term tcb-term--leaf">(depth(k₁)+1)·p₁</span>
+              <span class="tcb-op">+</span>
+              <span class="tcb-term tcb-term--leaf">(depth(k₃)+1)·p₃</span>
+              <span class="tcb-op">+</span>
+              <span class="tcb-term tcb-term--dummy">dummy terms</span>
+            </span>
+          </div>
+          <div class="tcb-row">
+            <span class="tcb-lhs"></span>
+            <span class="tcb-eq">=</span>
+            <span class="tcb-rhs">
+              <span class="tcb-term tcb-term--root">(0+1)·0.20</span>
+              <span class="tcb-op">+</span>
+              <span class="tcb-term tcb-term--leaf">(1+1)·0.25</span>
+              <span class="tcb-op">+</span>
+              <span class="tcb-term tcb-term--leaf">(1+1)·0.05</span>
+              <span class="tcb-op">+</span>
+              <span class="tcb-term tcb-term--dummy">0.70</span>
+            </span>
+          </div>
+          <div class="tcb-row">
+            <span class="tcb-lhs"></span>
+            <span class="tcb-eq">=</span>
+            <span class="tcb-rhs">
+              <span class="tcb-term tcb-term--root">0.20</span>
+              <span class="tcb-op">+</span>
+              <span class="tcb-term tcb-term--leaf">0.50</span>
+              <span class="tcb-op">+</span>
+              <span class="tcb-term tcb-term--leaf">0.10</span>
+              <span class="tcb-op">+</span>
+              <span class="tcb-term tcb-term--dummy">0.70</span>
+              <span class="tcb-op">=</span>
+              <span class="tcb-result">2.30</span>
+            </span>
+          </div>
+        </div>
+        <div class="tcb-legend">
+          <span class="tcb-legend-item"><span class="tcb-dot tcb-dot--root"></span>Root node (depth 0)</span>
+          <span class="tcb-legend-item"><span class="tcb-dot tcb-dot--leaf"></span>Leaf nodes (depth 1)</span>
+          <span class="tcb-legend-item"><span class="tcb-dot tcb-dot--dummy"></span>4 dummy keys d₀…d₃</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="highlight-box highlight-box--green" style="margin-top:16px">
+      <span class="highlight-box__label">Key Takeaway</span>
+      The root table is read <strong>top-down recursively</strong>: root[1,n] gives the whole tree's root,
+      then root[1, r−1] gives the left subtree's root, root[r+1, n] gives the right subtree's root,
+      and so on. Each recursive call halves (roughly) the remaining span, so reconstruction runs in
+      <strong>O(n) time</strong> — far cheaper than the O(n³) DP that built the table.
+    </div>
+
+  </section>
+
+  <!-- ── PSEUDOCODE ── -->
+  <section class="lecture__section hidden" id="sec-pseudocode">
+    <h2 class="lecture__h2">Pseudocode</h2>
+
+    <p class="lecture__p">
+      The algorithm fills three tables: <code>e</code> (expected cost), <code>w</code>
+      (weight), and <code>root</code> (optimal root index). Tables are indexed 1..n+1 × 0..n.
+    </p>
+
+    <div class="pseudo-full">
+      <div class="pseudo-full__header">OPTIMAL-BST(p, q, n)</div>
+      <div class="pseudo-full__body">
+        <div class="pline"><span class="pln">1</span><span class="pcode"><span class="pkw">for</span> i = 1 <span class="pkw">to</span> n+1 <span class="pcm">// base cases: empty subtrees</span></span><span class="ptip">Initialize all zero-length subproblems. e[i,i−1] is the cost of an empty subtree (just dummy key d_{i-1}).</span></div>
+        <div class="pline"><span class="pln">2</span><span class="pcode">    e[i, i−1] = q[i−1]</span><span class="ptip">An empty subtree for position i contains only dummy key d_{i-1} with probability q_{i-1}.</span></div>
+        <div class="pline"><span class="pln">3</span><span class="pcode">    w[i, i−1] = q[i−1]</span><span class="ptip">The weight of an empty span equals just that dummy key's probability.</span></div>
+        <div class="pline pline--blank"><span class="pln"> </span></div>
+        <div class="pline"><span class="pln">4</span><span class="pcode"><span class="pkw">for</span> l = 1 <span class="pkw">to</span> n <span class="pcm">// l = span length</span></span><span class="ptip">Outer loop: span length from 1 (single keys) up to n (the full set). Fill diagonals of the table.</span></div>
+        <div class="pline"><span class="pln">5</span><span class="pcode">    <span class="pkw">for</span> i = 1 <span class="pkw">to</span> n−l+1 <span class="pcm">// i = left boundary</span></span><span class="ptip">For each starting index i, the span covers keys i through j = i+l−1.</span></div>
+        <div class="pline"><span class="pln">6</span><span class="pcode">        j = i + l − 1 <span class="pcm">// j = right boundary</span></span><span class="ptip">j is the right boundary of the current subproblem. Together i..j defines the key range.</span></div>
+        <div class="pline"><span class="pln">7</span><span class="pcode">        e[i, j] = ∞</span><span class="ptip">Initialize to infinity so any valid root cost will improve it.</span></div>
+        <div class="pline"><span class="pln">8</span><span class="pcode">        w[i, j] = w[i, j−1] + p[j] + q[j]</span><span class="ptip">Incrementally add p_j and q_j to extend the weight from span i..j−1 to i..j.</span></div>
+        <div class="pline pline--blank"><span class="pln"> </span></div>
+        <div class="pline"><span class="pln">9</span><span class="pcode">        <span class="pkw">for</span> r = i <span class="pkw">to</span> j <span class="pcm">// try each key as root</span></span><span class="ptip">Try every key k_r as the root of this subtree. This is the "choice" that DP optimizes over.</span></div>
+        <div class="pline"><span class="pln">10</span><span class="pcode">            t = e[i, r−1] + e[r+1, j] + w[i, j]</span><span class="ptip">Cost if k_r is root: left subtree cost + right subtree cost + weight (all nodes go one level deeper).</span></div>
+        <div class="pline"><span class="pln">11</span><span class="pcode">            <span class="pkw">if</span> t &lt; e[i, j]</span><span class="ptip">Check if this root choice is better than the current best.</span></div>
+        <div class="pline"><span class="pln">12</span><span class="pcode">                e[i, j] = t</span><span class="ptip">Update the optimal cost for this span.</span></div>
+        <div class="pline"><span class="pln">13</span><span class="pcode">                root[i, j] = r</span><span class="ptip">Record which root index achieved this optimal cost. Used later to reconstruct the tree.</span></div>
+        <div class="pline pline--blank"><span class="pln"> </span></div>
+        <div class="pline pline--last"><span class="pln">14</span><span class="pcode"><span class="pkw">return</span> e, w, root</span><span class="ptip ptip--up">Return all three tables. e[1,n] = optimal expected cost. root[][] encodes the full tree structure for reconstruction.</span></div>
+      </div>
+    </div>
+
+    <h3 class="lecture__h3">Complexity Analysis</h3>
+    <div class="complexity-grid">
+      <div class="complexity-item">
+        <div class="complexity-item__label">Span loop</div>
+        <div class="complexity-item__val">O(n)</div>
+        <div class="complexity-item__note">l from 1 to n</div>
+      </div>
+      <div class="complexity-item">
+        <div class="complexity-item__label">Start index loop</div>
+        <div class="complexity-item__val">O(n)</div>
+        <div class="complexity-item__note">i from 1 to n−l+1</div>
+      </div>
+      <div class="complexity-item">
+        <div class="complexity-item__label">Root trial loop</div>
+        <div class="complexity-item__val">O(n)</div>
+        <div class="complexity-item__note">r from i to j</div>
+      </div>
+      <div class="complexity-item complexity-item--total">
+        <div class="complexity-item__label">Total</div>
+        <div class="complexity-item__val">O(n³)</div>
+        <div class="complexity-item__note">vs Catalan Ω(4<sup>n</sup>/n<sup>1.5</sup>)</div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- lecture-body -->
+</main>
+
+<!-- ═══════════════════════════════════════════════════════════
+     DIVIDER
+════════════════════════════════════════════════════════════════ -->
+<div class="section-divider">
+  <span class="section-divider__label">▼ Interactive Visualizer</span>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     INTERACTIVE TOOL  (two-column layout)
+════════════════════════════════════════════════════════════════ -->
+<div class="tool-header">
+  <span class="tool-header__title">Interactive Visualizer — Optimal BST</span>
+  <span class="tool-header__sub">Step through the DP, inspect all three tables, and see the resulting tree</span>
+</div>
+
+<div class="tool-layout" id="toolLayout">
+
+  <!-- ═══ LEFT PANEL ═══ -->
+  <aside class="left-panel">
+
+    <!-- Custom Input -->
+    <div class="panel-section">
+      <div class="section-label">Custom Input</div>
+      <div class="input-row">
+        <label>Keys (comma-separated)</label>
+        <input type="text" id="inp-keys" value="k1, k2, k3, k4" />
+      </div>
+      <div class="input-row">
+        <label>Search probabilities p₁…pₙ</label>
+        <input type="text" id="inp-p" value="0.15, 0.10, 0.05, 0.10" />
+      </div>
+      <div class="input-row">
+        <label>Dummy-key probabilities q₀…qₙ</label>
+        <input type="text" id="inp-q" value="0.05, 0.10, 0.05, 0.05, 0.10" />
+        <span class="input-note">Must have exactly n+1 values</span>
+      </div>
+      <button class="btn btn--primary" onclick="loadCustom()">Load Input</button>
+      <div id="input-error" class="input-error"></div>
+    </div>
+
+    <!-- Presets -->
+    <div class="panel-section">
+      <div class="section-label">Preset Examples</div>
+      <div class="presets">
+        <button class="btn-preset" onclick="loadPreset(0)">CLRS (n=5)</button>
+        <button class="btn-preset" onclick="loadPreset(1)">Uniform (n=4)</button>
+        <button class="btn-preset" onclick="loadPreset(2)">Skewed (n=4)</button>
+        <button class="btn-preset" onclick="loadPreset(3)">Large (n=6)</button>
+        <button class="btn-preset" onclick="loadPreset(4)">Large (n=10)</button>
+      </div>
+    </div>
+
+    <!-- Speed -->
+    <div class="panel-section">
+      <div class="section-label">Animation Speed</div>
+      <div class="speed-row">
+        <label>0.25×</label>
+        <input type="range" id="speed-slider" min="0.25" max="4" step="0.25" value="1" oninput="updateSpeed()" />
+        <label>4×</label>
+        <span class="speed-val" id="speed-label">1×</span>
+      </div>
+    </div>
+
+    <!-- Playback -->
+    <div class="panel-section">
+      <div class="section-label">Playback</div>
+      <div class="controls">
+        <button class="btn btn--primary"   id="btn-build" onclick="buildSteps()">⚡ Build Steps</button>
+        <button class="btn btn--secondary" id="btn-step"  onclick="stepFwd()" disabled>▶| Step</button>
+        <button class="btn btn--secondary" id="btn-play"  onclick="togglePlay()" disabled>▶ Play</button>
+        <button class="btn btn--secondary" id="btn-pause" onclick="pauseAnim()" disabled>⏸ Pause</button>
+        <button class="btn btn--danger"    id="btn-reset" onclick="resetAll()">↺ Reset</button>
+      </div>
+      <div class="status-row">
+        <span class="status-badge status--idle" id="status-badge">○ IDLE</span>
+        <span class="step-counter" id="step-counter">Step — / —</span>
+      </div>
+      <div class="status-hint" id="status-hint">Load an input or select a preset to begin</div>
+    </div>
+
+    <!-- Step Explanation -->
+    <div class="panel-section">
+      <div class="section-label">Step Explanation</div>
+      <div class="explanation-box" id="explanation">
+        Press <strong>Build Steps</strong>, then <strong>Play</strong> or <strong>Step</strong>.
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="panel-section">
+      <div class="section-label">Live Statistics</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Comparisons</div>
+          <div class="stat-val stat-val--blue" id="stat-comp">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Cells Filled</div>
+          <div class="stat-val stat-val--green" id="stat-cells">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Optimal Cost</div>
+          <div class="stat-val stat-val--orange" id="stat-cost">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Complexity</div>
+          <div class="stat-val stat-val--purple" id="stat-complexity">O(n³)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pseudocode (interactive) -->
+    <div class="panel-section">
+      <div class="section-label">Pseudocode — Live Highlight</div>
+      <div class="pseudocode-block" id="pseudocode-block"></div>
+    </div>
+
+    <!-- History -->
+    <div class="panel-section">
+      <div class="section-label">Step History (last 30)</div>
+      <div class="history-wrap">
+        <table class="history-table">
+          <thead>
+            <tr><th>#</th><th>i</th><th>j</th><th>r</th><th>e[i,j]</th><th>Action</th></tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ═══ RIGHT PANEL ═══ -->
+  <div class="right-panel">
+
+    <!-- Viz Tabs -->
+    <div class="viz-tab-bar">
+      <button class="viz-tab viz-tab--active" onclick="switchVizTab('pane-tables', this)">DP Tables</button>
+      <button class="viz-tab" onclick="switchVizTab('pane-compare', this)">Comparison</button>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="legend-item"><span class="ldot ldot--current"></span>Current Cell</div>
+      <div class="legend-item"><span class="ldot ldot--filled"></span>Filled</div>
+      <div class="legend-item"><span class="ldot ldot--candidate"></span>Candidate r (being tried)</div>
+      <div class="legend-item"><span class="ldot ldot--optimal"></span>Optimal (e, w &amp; root tables)</div>
+    </div>
+
+    <!-- PANE: DP Tables -->
+    <div class="viz-pane viz-pane--active" id="pane-tables">
+
+      <!-- Live BST being built as roots are discovered -->
+      <div class="viz-section-title">BST Being Constructed (updates as optimal roots are found)</div>
+      <div class="live-bst-wrap">
+        <svg id="live-bst-svg" class="live-bst-svg"></svg>
+        <div class="live-bst-placeholder" id="live-bst-placeholder">
+          Tree will appear here as the DP fills in optimal roots…
+        </div>
+      </div>
+
+      <!-- Three tables side by side -->
+      <div class="viz-section-title" style="margin-top:18px">DP Tables (filled diagonally)</div>
+      <div class="tables-row">
+        <div class="table-col">
+          <div class="table-col__label">Cost &nbsp; e[i, j]</div>
+          <div class="table-scroll" id="cost-table-wrap">
+            <div class="table-placeholder">Click Build Steps to begin.</div>
+          </div>
+        </div>
+        <div class="table-col">
+          <div class="table-col__label">Weight &nbsp; w[i, j]</div>
+          <div class="table-scroll" id="weight-table-wrap"></div>
+        </div>
+        <div class="table-col">
+          <div class="table-col__label">Root &nbsp; root[i, j]</div>
+          <div class="table-scroll" id="root-table-wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANE: Comparison -->
+    <div class="viz-pane" id="pane-compare">
+
+      <!-- Cost comparison cards -->
+      <div class="viz-section-title">Expected Search Cost — Lower is Better</div>
+      <div class="compare-grid">
+        <div class="cmp-card" id="card-opt">
+          <div class="cmp-card__title">Optimal BST (DP)</div>
+          <div class="cmp-card__cost cmp-card__cost--blue" id="cmp-opt">—</div>
+          <div class="cmp-card__note">Minimum possible expected cost</div>
+        </div>
+        <div class="cmp-card" id="card-bal">
+          <div class="cmp-card__title">Balanced BST</div>
+          <div class="cmp-card__cost cmp-card__cost--orange" id="cmp-bal">—</div>
+          <div class="cmp-card__note">Ignores search probabilities</div>
+        </div>
+        <div class="cmp-card" id="card-greed">
+          <div class="cmp-card__title">Greedy BST</div>
+          <div class="cmp-card__cost cmp-card__cost--purple" id="cmp-greed">—</div>
+          <div class="cmp-card__note">Local best root, no global optimality</div>
+        </div>
+      </div>
+
+      <!-- Cost bar chart -->
+      <div class="cost-bar-wrap" id="cost-bar-wrap" style="display:none">
+        <div class="cost-bar-row">
+          <span class="cost-bar-label">Optimal (DP)</span>
+          <div class="cost-bar-track"><div class="cost-bar cost-bar--opt" id="bar-opt"></div></div>
+          <span class="cost-bar-val" id="bar-val-opt">—</span>
+        </div>
+        <div class="cost-bar-row">
+          <span class="cost-bar-label">Balanced</span>
+          <div class="cost-bar-track"><div class="cost-bar cost-bar--bal" id="bar-bal"></div></div>
+          <span class="cost-bar-val" id="bar-val-bal">—</span>
+        </div>
+        <div class="cost-bar-row">
+          <span class="cost-bar-label">Greedy</span>
+          <div class="cost-bar-track"><div class="cost-bar cost-bar--greed" id="bar-greed"></div></div>
+          <span class="cost-bar-val" id="bar-val-greed">—</span>
+        </div>
+      </div>
+
+      <!-- Catalan vs DP -->
+      <div class="viz-section-title" style="margin-top:14px">Brute Force vs DP — Why DP Wins</div>
+      <div class="catalan-block">
+        <div class="catalan-row">
+          <div class="catalan-col catalan-col--brute">
+            <div class="catalan-col__icon">🌳</div>
+            <div class="catalan-col__label">Brute Force</div>
+            <div class="catalan-col__sub">enumerate all BST shapes</div>
+            <div class="catalan-col__formula">C(n) = C(2n,n) / (n+1)</div>
+            <div class="catalan-col__val" id="cat-num">—</div>
+            <div class="catalan-col__growth">Ω(4<sup>n</sup> / n<sup>1.5</sup>)</div>
+          </div>
+          <div class="catalan-col catalan-col--vs">
+            <div class="catalan-vs-label">vs</div>
+            <div class="catalan-vs-arrow">→</div>
+            <div class="catalan-vs-note">DP replaces exponential search with polynomial recurrence</div>
+          </div>
+          <div class="catalan-col catalan-col--dp">
+            <div class="catalan-col__icon">⚡</div>
+            <div class="catalan-col__label">Dynamic Programming</div>
+            <div class="catalan-col__sub">fill n² subproblems, each O(n)</div>
+            <div class="catalan-col__formula">T(n) = O(n³)</div>
+            <div class="catalan-col__val catalan-col__val--green" id="dp-ops">—</div>
+            <div class="catalan-col__growth">polynomial</div>
+          </div>
+        </div>
+        <div class="catalan-scale-row">
+          <div class="catalan-scale-title">Growth at different n:</div>
+          <div class="catalan-scale-items" id="catalan-scale-items">
+            <div class="catalan-scale-item"><span class="csi-n">n=5</span><span class="csi-cat">42 shapes</span><span class="csi-dp">125 ops</span></div>
+            <div class="catalan-scale-item"><span class="csi-n">n=10</span><span class="csi-cat">16,796 shapes</span><span class="csi-dp">1,000 ops</span></div>
+            <div class="catalan-scale-item"><span class="csi-n">n=15</span><span class="csi-cat">9,694,845 shapes</span><span class="csi-dp">3,375 ops</span></div>
+            <div class="catalan-scale-item"><span class="csi-n">n=20</span><span class="csi-cat">6.56 billion shapes</span><span class="csi-dp">8,000 ops</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison trees — full height, stacked -->
+      <div class="viz-section-title" style="margin-top:14px">Tree Structures</div>
+      <div class="compare-trees">
+        <div class="compare-tree-card">
+          <div class="compare-tree-title compare-tree-title--opt">Optimal BST (DP)</div>
+          <svg id="bst-svg" class="cmp-tree-svg" width="100%"></svg>
+        </div>
+        <div class="compare-tree-card">
+          <div class="compare-tree-title compare-tree-title--bal">Balanced BST</div>
+          <svg id="bal-svg" class="cmp-tree-svg" width="100%"></svg>
+        </div>
+        <div class="compare-tree-card">
+          <div class="compare-tree-title compare-tree-title--greed">Greedy BST</div>
+          <svg id="greed-svg" class="cmp-tree-svg" width="100%"></svg>
+        </div>
+      </div>
+
+    </div>
+
+  </div><!-- right-panel -->
+</div><!-- tool-layout -->
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   script.js  —  OBST Interactive Visualizer
+   
+   Structure:
+     1. PRESETS
+     2. STATE
+     3. PSEUDOCODE DEFINITION + INIT
+     4. LECTURE TAB SWITCHING
+     5. INPUT LOADING
+     6. DP ALGORITHM + STEP BUILDER
+     7. ANIMATION ENGINE
+     8. STEP APPLICATION  (the heart: updates tables + UI per step)
+     9. TABLE DOM BUILDERS
+    10. FINAL RESULTS  (BST render + comparison)
+    11. BST SVG RENDERER
+    12. HISTORY TABLE
+    13. UI HELPERS  (status, tabs, etc.)
+    14. STARTUP
+════════════════════════════════════════════════════════════════ */
+
+/* ════════════════════════════════════════════════════════════
+   1. PRESETS
+════════════════════════════════════════════════════════════════ */
+const PRESETS = [
+  {
+    // Classic CLRS Figure 15.9  (n=5)
+    keys: ['k1','k2','k3','k4','k5'],
+    p:    [0.15, 0.10, 0.05, 0.10, 0.20],
+    q:    [0.05, 0.10, 0.05, 0.05, 0.05, 0.10]
+  },
+  {
+    // All keys equally likely  (n=4)
+    keys: ['A','B','C','D'],
+    p:    [0.10, 0.10, 0.10, 0.10],
+    q:    [0.15, 0.10, 0.10, 0.10, 0.15]
+  },
+  {
+    // First key much more popular — root should be k1  (n=4)
+    keys: ['k1','k2','k3','k4'],
+    p:    [0.30, 0.15, 0.05, 0.05],
+    q:    [0.10, 0.10, 0.05, 0.10, 0.10]
+  },
+  {
+    // Larger demo  (n=6)
+    keys: ['k1','k2','k3','k4','k5','k6'],
+    p:    [0.10, 0.08, 0.12, 0.06, 0.14, 0.10],
+    q:    [0.06, 0.06, 0.04, 0.06, 0.06, 0.06, 0.06]
+  },
+  {
+    // Large demo (n=10) — p sums to 0.60, q sums to 0.40, total = 1.00
+    keys: ['k1','k2','k3','k4','k5','k6','k7','k8','k9','k10'],
+    p:    [0.04, 0.06, 0.08, 0.02, 0.10, 0.12, 0.04, 0.06, 0.06, 0.02],
+    q:    [0.06, 0.06, 0.04, 0.04, 0.02, 0.04, 0.04, 0.03, 0.03, 0.02, 0.02]
+  }
+];
+
+/* ════════════════════════════════════════════════════════════
+   2. STATE
+════════════════════════════════════════════════════════════════ */
+let keys = [], p = [], q = [], n = 0;
+
+// DP tables (1-indexed; index 0 unused for clarity)
+let e = [], w = [], root = [];
+
+// animRoot: mirrors root[][] but is written ONLY during applyStep(),
+// not during buildSteps(). This is what the live BST reads from,
+// so the tree grows step-by-step as the animation plays.
+let animRoot = [];
+
+// Animation
+let steps    = [];     // pre-computed step objects
+let stepIdx  = 0;      // next step to apply
+let animTimer = null;
+let speed    = 1;      // multiplier from speed slider
+
+/* ════════════════════════════════════════════════════════════
+   3. PSEUDOCODE (interactive left panel version)
+════════════════════════════════════════════════════════════════ */
+const PSEUDO_LINES = [
+  // [code_html, tooltip_text, pseudo_index]
+  { c: '<span class="pkw">for</span> i = 1 <span class="pkw">to</span> n+1',
+    t: 'Initialize base cases: empty subtrees for all n+1 positions.' },
+  { c: '  e[i, i-1] = q[i-1]',
+    t: 'An empty subtree costs the probability of the bordering dummy key.' },
+  { c: '  w[i, i-1] = q[i-1]',
+    t: 'Weight of empty span = just that dummy key\'s probability.' },
+  { c: '<span class="pkw">for</span> l = 1 <span class="pkw">to</span> n  <span class="pcm">// span length</span>',
+    t: 'Outer loop: span length from 1 (single keys) up to n (full tree). Fills diagonals.' },
+  { c: '  <span class="pkw">for</span> i = 1 <span class="pkw">to</span> n-l+1  <span class="pcm">// start</span>',
+    t: 'For each span length, iterate over all valid starting positions i.' },
+  { c: '    j = i + l - 1  <span class="pcm">// end</span>',
+    t: 'j is the right boundary. Span i..j covers keys kᵢ through kⱼ.' },
+  { c: '    e[i,j] = INF',
+    t: 'Initialize to infinity so any real cost will improve it.' },
+  { c: '    w[i,j] = w[i,j-1] + p[j] + q[j]',
+    t: 'Extend weight incrementally: add p_j and q_j to the previous span.' },
+  { c: '    <span class="pkw">for</span> r = i <span class="pkw">to</span> j  <span class="pcm">// try each root</span>',
+    t: 'Try every key kᵣ as the root of the current subproblem.' },
+  { c: '      t = e[i,r-1] + e[r+1,j] + w[i,j]',
+    t: 'Cost with kᵣ as root: left cost + right cost + weight (all nodes go 1 level deeper).' },
+  { c: '      <span class="pkw">if</span> t < e[i,j]',
+    t: 'Is this root better than the current best?' },
+  { c: '        e[i,j] = t; root[i,j] = r',
+    t: 'Update optimal cost and record which root achieved it.' },
+  { c: '<span class="pkw">return</span> e, w, root',
+    t: 'Done. e[1,n] = optimal expected cost. root[][] encodes the tree structure.' },
+];
+
+function initPseudocode() {
+  const el = document.getElementById('pseudocode-block');
+  el.innerHTML = PSEUDO_LINES.map((l, i) => `
+    <div class="pseudo-line-i" id="ipl-${i}">
+      <span class="ilnum">${String(i + 1).padStart(2)}</span>
+      <span class="ilcode">${l.c}</span>
+      <span class="iltip">${l.t}</span>
+    </div>`).join('');
+}
+
+function highlightPseudo(idx) {
+  document.querySelectorAll('.pseudo-line-i').forEach(el => el.classList.remove('active'));
+  if (idx != null) document.getElementById(`ipl-${idx}`)?.classList.add('active');
+}
+
+/* ════════════════════════════════════════════════════════════
+   4. LECTURE TAB SWITCHING
+════════════════════════════════════════════════════════════════ */
+document.getElementById('lectureTabs').addEventListener('click', e => {
+  const btn = e.target.closest('.ltab');
+  if (!btn) return;
+  const target = btn.dataset.target;
+
+  // Toggle tabs
+  document.querySelectorAll('.ltab').forEach(t => t.classList.remove('ltab--active'));
+  btn.classList.add('ltab--active');
+
+  // Show section
+  document.querySelectorAll('.lecture__section').forEach(s => s.classList.add('hidden'));
+  document.getElementById(target).classList.remove('hidden');
+});
+
+/* ════════════════════════════════════════════════════════════
+   5. INPUT LOADING
+════════════════════════════════════════════════════════════════ */
+function loadPreset(idx) {
+  const pr = PRESETS[idx];
+  document.getElementById('inp-keys').value = pr.keys.join(', ');
+  document.getElementById('inp-p').value    = pr.p.join(', ');
+  document.getElementById('inp-q').value    = pr.q.join(', ');
+  loadCustom();
+}
+
+function loadCustom() {
+  const errEl = document.getElementById('input-error');
+  errEl.style.display = 'none';
+
+  try {
+    keys = document.getElementById('inp-keys').value
+            .split(',').map(s => s.trim()).filter(Boolean);
+    p    = document.getElementById('inp-p').value.split(',').map(Number);
+    q    = document.getElementById('inp-q').value.split(',').map(Number);
+    n    = keys.length;
+
+    if (n < 1)              throw 'Need at least 1 key.';
+    if (p.length !== n)     throw `Need exactly ${n} p-values, got ${p.length}.`;
+    if (q.length !== n + 1) throw `Need exactly ${n+1} q-values, got ${q.length}.`;
+    if (p.some(isNaN) || q.some(isNaN)) throw 'All probabilities must be valid numbers.';
+    const sum = p.reduce((a,b)=>a+b,0) + q.reduce((a,b)=>a+b,0);
+    if (Math.abs(sum - 1) > 0.01) throw `Probabilities should sum to 1 (got ${sum.toFixed(3)}).`;
+
+    resetAll();
+    setStatus('ready');
+    document.getElementById('stat-complexity').textContent = `O(${n}³)`;
+
+  } catch (err) {
+    errEl.textContent = '⚠ ' + err;
+    errEl.style.display = 'block';
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   6. DP ALGORITHM + STEP BUILDER
+   Pre-computes the FULL sequence of animation steps so the
+   Play/Step controls can scrub through them without re-running
+   the algorithm.
+════════════════════════════════════════════════════════════════ */
+function buildSteps() {
+  if (!n) { loadPreset(0); return; }
+  resetState();
+
+  // Allocate tables sized (n+2) × (n+2) — 1-indexed
+  const sz = n + 2;
+  e        = Array.from({ length: sz }, () => new Array(sz).fill(null));
+  w        = Array.from({ length: sz }, () => new Array(sz).fill(null));
+  root     = Array.from({ length: sz }, () => new Array(sz).fill(null));
+  // animRoot starts empty — filled only as animation steps are applied
+  animRoot = Array.from({ length: sz }, () => new Array(sz).fill(null));
+
+  steps = [];
+  let compCount = 0;
+
+  /* ── BASE CASES ── */
+  for (let i = 1; i <= n + 1; i++) {
+    e[i][i - 1] = q[i - 1];
+    w[i][i - 1] = q[i - 1];
+    steps.push({
+      type: 'base', i, pseudo: 1,
+      msg: `Base case: e[${i},${i-1}] = q[${i-1}] = ` +
+           `<em>${q[i-1].toFixed(3)}</em>`
+    });
+  }
+
+  /* ── DIAGONAL FILL (span length l = 1 … n) ── */
+  for (let l = 1; l <= n; l++) {
+    for (let i = 1; i <= n - l + 1; i++) {
+      const j = i + l - 1;
+
+      // Compute weight incrementally
+      w[i][j] = w[i][j - 1] + p[j - 1] + q[j];
+      e[i][j] = Infinity;
+
+      steps.push({
+        type: 'init', i, j, pseudo: 6,
+        msg: `Span [${i},${j}]: keys <b>${keys.slice(i-1,j).join(', ')}</b>` +
+             ` | w[${i},${j}] = <em>${w[i][j].toFixed(3)}</em>` +
+             ` | init e[${i},${j}] = ∞`
+      });
+
+      /* ── TRY EACH ROOT ── */
+      for (let r = i; r <= j; r++) {
+        const lc = e[i][r - 1];
+        const rc = e[r + 1][j];
+        const t  = lc + rc + w[i][j];
+        compCount++;
+        const better = t < e[i][j];
+
+        steps.push({
+          type: 'try', i, j, r, t, better, compCount, pseudo: better ? 10 : 9,
+          msg: `Root = <b>${keys[r-1]}</b> (r=${r}): ` +
+               `e[${i},${r-1}] + e[${r+1},${j}] + w = ` +
+               `<em>${lc.toFixed(3)} + ${rc.toFixed(3)} + ${w[i][j].toFixed(3)} = ${t.toFixed(3)}</em>` +
+               (better
+                 ? ` → <span style="color:var(--green)">✓ Better!</span>`
+                 : ` → <span style="color:var(--red)">✗ Not better</span>`)
+        });
+
+        if (better) {
+          e[i][j]    = t;
+          root[i][j] = r;
+
+          steps.push({
+            type: 'update', i, j, r, cost: t, pseudo: 11,
+            msg: `Update: e[${i},${j}] = <em>${t.toFixed(4)}</em>,` +
+                 ` root[${i},${j}] = <b>${keys[r-1]}</b>`
+          });
+        }
+      }
+    }
+  }
+
+  steps.push({
+    type: 'done', pseudo: 12,
+    msg: `Done! Optimal expected cost = <em>${e[1][n].toFixed(4)}</em>.` +
+         ` Tree root: <b>${keys[root[1][n] - 1]}</b>`
+  });
+
+  // Build empty table DOM so cells exist before animation
+  buildAllTableDOMs();
+
+  stepIdx = 0;
+  setStatus('ready');
+  document.getElementById('btn-step').disabled  = false;
+  document.getElementById('btn-play').disabled  = false;
+  document.getElementById('step-counter').textContent = `Step 0 / ${steps.length}`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   7. ANIMATION ENGINE
+════════════════════════════════════════════════════════════════ */
+function stepFwd() {
+  if (stepIdx >= steps.length) return;
+  stopAnim();
+  applyStep(steps[stepIdx]);
+  stepIdx++;
+  document.getElementById('step-counter').textContent = `Step ${stepIdx} / ${steps.length}`;
+
+  if (stepIdx >= steps.length) {
+    setStatus('done');
+    document.getElementById('btn-play').disabled  = true;
+    document.getElementById('btn-step').disabled  = true;
+    renderFinalResults();
+  } else {
+    setStatus('stepping');
+  }
+}
+
+function togglePlay() {
+  if (animTimer) { pauseAnim(); return; }
+  if (stepIdx >= steps.length) return;
+  setStatus('playing');
+  document.getElementById('btn-pause').disabled = false;
+  runAnim();
+}
+
+function runAnim() {
+  if (stepIdx >= steps.length) {
+    setStatus('done');
+    stopAnim();
+    document.getElementById('btn-play').disabled  = true;
+    document.getElementById('btn-step').disabled  = true;
+    renderFinalResults();
+    return;
+  }
+  // Execute step without changing status (status stays 'playing')
+  applyStep(steps[stepIdx]);
+  stepIdx++;
+  document.getElementById('step-counter').textContent = `Step ${stepIdx} / ${steps.length}`;
+  animTimer = setTimeout(runAnim, 700 / speed);
+}
+
+function pauseAnim() {
+  stopAnim();
+  if (stepIdx < steps.length) setStatus('paused');
+  else setStatus('done');
+}
+
+function stopAnim() {
+  clearTimeout(animTimer);
+  animTimer = null;
+  document.getElementById('btn-pause').disabled = true;
+}
+
+function updateSpeed() {
+  speed = parseFloat(document.getElementById('speed-slider').value);
+  document.getElementById('speed-label').textContent = speed + '×';
+}
+
+/* ════════════════════════════════════════════════════════════
+   8. STEP APPLICATION
+   Each step object has a `type` that drives what changes.
+   Types: 'base' | 'init' | 'try' | 'update' | 'done'
+════════════════════════════════════════════════════════════════ */
+function applyStep(s) {
+  // Always update explanation + pseudocode highlight
+  document.getElementById('explanation').innerHTML = s.msg;
+  highlightPseudo(s.pseudo);
+
+  // Update comparison counter stat
+  if (s.compCount !== undefined) {
+    document.getElementById('stat-comp').textContent = s.compCount;
+  }
+
+  if (s.type === 'base') {
+    // Fill base-case cells in e and w tables
+    setCellClass('e', s.i, s.i - 1, 'filled');
+    setCellText ('e', s.i, s.i - 1, e[s.i][s.i-1].toFixed(3));
+    setCellClass('w', s.i, s.i - 1, 'filled');
+    setCellText ('w', s.i, s.i - 1, w[s.i][s.i-1].toFixed(3));
+  }
+  else if (s.type === 'init') {
+    // Highlight the cell we are about to fill; show weight
+    setCellClass('e', s.i, s.j, 'current');
+    setCellClass('w', s.i, s.j, 'filled');
+    setCellText ('w', s.i, s.j, w[s.i][s.j].toFixed(3));
+    // Increment "cells filled" counter
+    const cur = parseInt(document.getElementById('stat-cells').textContent) || 0;
+    document.getElementById('stat-cells').textContent = cur + 1;
+  }
+  else if (s.type === 'try') {
+    // Clear previous candidate highlights, mark new one
+    document.querySelectorAll('.dp-tbl td.candidate').forEach(el => el.className = 'filled');
+    setCellClass('e',    s.i, s.j, 'current');
+    setCellClass('root', s.i, s.j, 'candidate');
+  }
+  else if (s.type === 'update') {
+    // Mark cell optimal, write value
+    setCellClass('e',    s.i, s.j, 'optimal');
+    setCellText ('e',    s.i, s.j, s.cost.toFixed(3));
+    setCellClass('root', s.i, s.j, 'optimal');
+    setCellText ('root', s.i, s.j, s.r);  // store root INDEX (not key name)
+    // Write into the animation-time root table (separate from root[][])
+    animRoot[s.i][s.j] = s.r;
+    // Refresh optimal cost stat whenever e[1][n] is updated
+    if (e[1] && e[1][n] !== null && e[1][n] !== Infinity) {
+      document.getElementById('stat-cost').textContent = e[1][n].toFixed(3);
+    }
+    // Redraw the live BST using animRoot — grows one node at a time
+    renderLiveBST();
+  }
+  else if (s.type === 'done') {
+    renderFinalTableValues();
+    document.getElementById('stat-cost').textContent = e[1][n].toFixed(4);
+  }
+
+  addHistory(stepIdx, s);
+}
+
+/* ════════════════════════════════════════════════════════════
+   9. TABLE DOM BUILDERS
+════════════════════════════════════════════════════════════════ */
+function buildAllTableDOMs() {
+  buildTableDOM('cost-table-wrap',   'e');
+  buildTableDOM('weight-table-wrap', 'w');
+  buildTableDOM('root-table-wrap',   'root');
+}
+
+/**
+ * Builds an (n+1) × (n+1) table grid into the given wrapper element.
+ * Cells are addressed by id="${prefix}-cell-${i}-${j}".
+ */
+function buildTableDOM(wrapId, prefix) {
+  let html = `<table class="dp-tbl"><thead><tr>`;
+  html += `<th>${prefix}[i,j]</th>`;
+  for (let j = 0; j <= n; j++) html += `<th>j=${j}</th>`;
+  html += '</tr></thead><tbody>';
+
+  for (let i = 1; i <= n + 1; i++) {
+    html += '<tr>';
+    html += `<td class="hdr">i=${i}</td>`;
+    for (let j = 0; j <= n; j++) {
+      const valid = (j >= i - 1);  // only cells where j ≥ i-1 are meaningful
+      if (valid) {
+        html += `<td class="empty" id="${prefix}-cell-${i}-${j}">—</td>`;
+      } else {
+        html += `<td style="background:var(--bg)"></td>`;
+      }
+    }
+    html += '</tr>';
+  }
+
+  html += '</tbody></table>';
+  document.getElementById(wrapId).innerHTML = html;
+}
+
+/* Cell helpers */
+function setCellClass(prefix, i, j, cls) {
+  const el = document.getElementById(`${prefix}-cell-${i}-${j}`);
+  if (el) el.className = cls;
+}
+function setCellText(prefix, i, j, txt) {
+  const el = document.getElementById(`${prefix}-cell-${i}-${j}`);
+  if (el) el.textContent = txt;
+}
+
+/** Write all computed values into the tables at end of animation */
+function renderFinalTableValues() {
+  for (let i = 1; i <= n + 1; i++) {
+    for (let j = i - 1; j <= n; j++) {
+      if (e[i] && e[i][j] !== null && e[i][j] !== Infinity) {
+        setCellClass('e', i, j, 'optimal');
+        setCellText ('e', i, j, e[i][j].toFixed(3));
+      }
+      if (w[i] && w[i][j] !== null) {
+        setCellClass('w', i, j, 'filled');
+        setCellText ('w', i, j, w[i][j].toFixed(3));
+      }
+      if (root[i] && root[i][j] !== null) {
+        setCellClass('root', i, j, 'optimal');
+        setCellText ('root', i, j, root[i][j]);  // store root INDEX
+      }
+    }
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   10. FINAL RESULTS — BST RENDERING + COMPARISON
+════════════════════════════════════════════════════════════════ */
+function renderFinalResults() {
+  renderFinalTableValues();
+
+  const items     = keys.map((k, i) => ({ key: k, prob: p[i] }));
+  const optTree   = buildOptTree(1, n);
+  const balTree   = buildBalTreeFull(1, n);
+  const greedTree = buildGreedyTreeFull(1, n);
+
+  // All three costs computed with the same exact CLRS formula
+  const optCost   = e[1][n];
+  const balCost   = bstCostExact(balTree);
+  const greedCost = bstCostExact(greedTree);
+
+  document.getElementById('cmp-opt').textContent   = optCost.toFixed(4);
+  document.getElementById('cmp-bal').textContent   = balCost.toFixed(4);
+  document.getElementById('cmp-greed').textContent = greedCost.toFixed(4);
+
+  // Mark winner (should always be optimal)
+  ['card-opt','card-bal','card-greed'].forEach(id =>
+    document.getElementById(id).classList.remove('winner'));
+  document.querySelectorAll('.cmp-badge').forEach(el => el.remove());
+
+  const minCost = Math.min(optCost, balCost, greedCost);
+  const winnerId = optCost <= minCost ? 'card-opt'
+                 : balCost <= minCost ? 'card-bal' : 'card-greed';
+  const winnerCard = document.getElementById(winnerId);
+  winnerCard.classList.add('winner');
+  const badge = document.createElement('div');
+  badge.className = 'cmp-badge';
+  badge.textContent = '✓ LOWEST COST';
+  winnerCard.appendChild(badge);
+
+  // ── Bar chart ──
+  const maxCost = Math.max(optCost, balCost, greedCost);
+  const barWrap = document.getElementById('cost-bar-wrap');
+  if (barWrap) {
+    barWrap.style.display = 'block';
+    const setPct = (barId, valId, cost) => {
+      const pct = (cost / maxCost * 100).toFixed(1);
+      const bar = document.getElementById(barId);
+      if (bar) bar.style.width = pct + '%';
+      const val = document.getElementById(valId);
+      if (val) val.textContent = cost.toFixed(4);
+    };
+    setPct('bar-opt',   'bar-val-opt',   optCost);
+    setPct('bar-bal',   'bar-val-bal',   balCost);
+    setPct('bar-greed', 'bar-val-greed', greedCost);
+  }
+
+  // ── Catalan number ──
+  const cat = catalanNumber(n);
+  document.getElementById('cat-num').textContent =
+    cat >= 1e9 ? cat.toExponential(2) : cat.toLocaleString();
+  document.getElementById('dp-ops').textContent =
+    `~${Math.round(n * n * n).toLocaleString()}`;
+
+  // ── Draw all 3 trees, auto-sized ──
+  renderAutoSizedBST('bst-svg',   optTree,   'var(--blue)');
+  renderAutoSizedBST('bal-svg',   balTree,   'var(--orange)');
+  renderAutoSizedBST('greed-svg', greedTree, 'var(--purple)');
+}
+
+/** Render a BST into an SVG, auto-computing height from tree depth */
+function renderAutoSizedBST(svgId, tree, nodeColor) {
+  const svg = document.getElementById(svgId);
+  if (!svg || !tree) return;
+  const W     = svg.parentElement.clientWidth || 400;
+  const depth = treeDepth(tree);
+  const H     = 50 + depth * 80 + 50;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('height', H);
+  svg.style.height = H + 'px';
+  svg.innerHTML = '';
+  const counter = { v: 0 };
+  assignPos(tree, 0, W, n, counter);
+  drawEdges(svg, tree);
+  drawNodes(svg, tree, nodeColor);
+}
+
+/* ════════════════════════════════════════════════════════════
+   10b. LIVE BST — drawn incrementally, step by step
+   
+   Key idea: we only show a node for span [i,j] when the ENTIRE
+   subtree rooted there is fully solved — meaning every sub-span
+   within it also has a confirmed optimal root. This prevents the
+   tree from jumping ahead. Nodes appear one level at a time as
+   the DP diagonal fill completes each chain length.
+════════════════════════════════════════════════════════════════ */
+
+/**
+ * Check whether the entire subtree for span [i,j] is resolved
+ * in the ANIMATION timeline (using animRoot, not root[][]).
+ * A span is resolved only when its own root AND both child subtrees
+ * are confirmed — so nodes appear level by level.
+ */
+function isResolved(i, j) {
+  if (i > j) return true;
+  if (!animRoot[i] || animRoot[i][j] == null) return false;
+  const r = animRoot[i][j];
+  return isResolved(i, r - 1) && isResolved(r + 1, j);
+}
+
+/**
+ * Build tree only from fully-resolved spans in animRoot.
+ */
+function buildResolvedTree(i, j) {
+  if (i > j) return null;
+  if (!isResolved(i, j)) return null;
+  const r = animRoot[i][j];
+  return {
+    key:   keys[r - 1],
+    prob:  p[r - 1],
+    left:  buildResolvedTree(i, r - 1),
+    right: buildResolvedTree(r + 1, j)
+  };
+}
+
+function treeDepth(nd) {
+  if (!nd) return 0;
+  return 1 + Math.max(treeDepth(nd.left), treeDepth(nd.right));
+}
+
+/** In-order traversal assigns x positions.
+ *  IMPORTANT: always uses `n` (total keys) as the column count,
+ *  not just the nodes currently in the partial tree. This keeps
+ *  node positions stable as the tree grows — nodes don't jump
+ *  around when new ones are added. */
+function assignPos(nd, depth, W, total, counter) {
+  if (!nd) return;
+  assignPos(nd.left,  depth + 1, W, total, counter);
+  // Use n+1 slots so nodes have breathing room at the edges
+  nd.x = (counter.v + 1) * (W / (n + 1));
+  nd.y = 50 + depth * 80;
+  counter.v++;
+  assignPos(nd.right, depth + 1, W, total, counter);
+}
+
+function renderLiveBST() {
+  const svg         = document.getElementById('live-bst-svg');
+  const wrap        = svg ? svg.parentElement : null;
+  const placeholder = document.getElementById('live-bst-placeholder');
+  if (!svg || !wrap) return;
+
+  const tree = buildResolvedTree(1, n);
+  if (!tree) return;
+
+  placeholder.classList.add('hidden');
+
+  // Use full tree dimensions for stable sizing
+  // maxDepth = n levels in worst case (chain), but typical is log n
+  const depth = treeDepth(tree);
+  const W     = Math.max(wrap.clientWidth || 700, n * 90);
+  const H     = 50 + depth * 80 + 60;  // top pad + levels + bottom pad
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width',  W);
+  svg.setAttribute('height', H);
+  wrap.style.height    = H + 'px';
+  wrap.style.minHeight = H + 'px';
+  svg.innerHTML = '';
+
+  // counter tracks in-order position (0..n-1)
+  // We pre-assign positions for the full key sequence so partial
+  // trees use the same coordinates as the final tree
+  const counter = { v: 0 };
+  assignPos(tree, 0, W, n, counter);
+  drawEdges(svg, tree);
+  drawNodes(svg, tree, 'var(--blue)');
+}
+
+/** Recursively reconstruct optimal BST from the root[][] table */
+function buildOptTree(i, j) {
+  if (i > j) return null;
+  const r = root[i][j];
+  if (!r) return null;
+  return {
+    key:   keys[r - 1],
+    prob:  p[r - 1],
+    left:  buildOptTree(i, r - 1),
+    right: buildOptTree(r + 1, j)
+  };
+}
+
+/** Balanced BST: pick midpoint as root recursively */
+function buildBalTree(arr) {
+  if (!arr.length) return null;
+  const m = Math.floor(arr.length / 2);
+  return {
+    key:   arr[m].key,
+    prob:  arr[m].prob,
+    left:  buildBalTree(arr.slice(0, m)),
+    right: buildBalTree(arr.slice(m + 1))
+  };
+}
+
+/** Greedy BST: highest-probability key becomes root at each level */
+function buildGreedyTree(arr) {
+  if (!arr.length) return null;
+  let mx = 0;
+  for (let i = 1; i < arr.length; i++) if (arr[i].prob > arr[mx].prob) mx = i;
+  return {
+    key:   arr[mx].key,
+    prob:  arr[mx].prob,
+    left:  buildGreedyTree(arr.slice(0, mx)),
+    right: buildGreedyTree(arr.slice(mx + 1))
+  };
+}
+
+/**
+ * Exact CLRS expected search cost:
+ * E = Σ (depth(kᵢ)+1)·pᵢ  +  Σ (depth(dⱼ)+1)·qⱼ
+ *
+ * The balanced/greedy trees are built from `items` which carry a keyIndex
+ * so we can look up the correct p and q values. Each internal node at
+ * depth d contributes (d+1)*p. Each leaf gap (dummy key) sits at depth d+1
+ * below its parent leaf and contributes (d+1)*q.
+ *
+ * We build the balanced/greedy trees with full span tracking (lo, hi)
+ * so we know which dummy keys belong to each subtree.
+ */
+
+/** Build balanced BST with span info for dummy-key cost calculation */
+function buildBalTreeFull(lo, hi) {
+  // lo..hi are 1-based key indices (matches p[]/q[] indexing)
+  if (lo > hi) return null;
+  const mid = Math.floor((lo + hi) / 2);
+  return {
+    key:   keys[mid - 1],
+    prob:  p[mid - 1],
+    lo, hi,
+    keyIdx: mid,
+    left:  buildBalTreeFull(lo, mid - 1),
+    right: buildBalTreeFull(mid + 1, hi)
+  };
+}
+
+/** Build greedy BST with span info */
+function buildGreedyTreeFull(lo, hi) {
+  if (lo > hi) return null;
+  let mx = lo;
+  for (let i = lo + 1; i <= hi; i++) if (p[i-1] > p[mx-1]) mx = i;
+  return {
+    key:   keys[mx - 1],
+    prob:  p[mx - 1],
+    lo, hi,
+    keyIdx: mx,
+    left:  buildGreedyTreeFull(lo, mx - 1),
+    right: buildGreedyTreeFull(mx + 1, hi)
+  };
+}
+
+/**
+ * Compute exact CLRS expected cost for any BST with span info.
+ * At each node: add (depth+1)*p[keyIdx-1]
+ * At each null child (dummy key gap): add (depth+1)*q[dummyIdx]
+ *   - left null of node with span [lo,hi], root r → dummy d_{r-1} (index r-1)
+ *   - right null of node with span [lo,hi], root r → dummy d_r (index r)
+ */
+function bstCostExact(node, depth = 0) {
+  if (!node) return 0;
+
+  let cost = (depth + 1) * node.prob;
+
+  // Left child
+  if (node.left) {
+    cost += bstCostExact(node.left, depth + 1);
+  } else {
+    // Left dummy: d_{lo-1} = q[lo-1]
+    cost += (depth + 2) * q[node.lo - 1];
+  }
+
+  // Right child
+  if (node.right) {
+    cost += bstCostExact(node.right, depth + 1);
+  } else {
+    // Right dummy: d_{hi} = q[hi]
+    cost += (depth + 2) * q[node.hi];
+  }
+
+  return cost;
+}
+
+// Keep old bstCost as alias for any remaining calls
+function bstCost(node, depth = 0) {
+  if (!node) return 0;
+  return (depth + 1) * node.prob +
+         bstCost(node.left,  depth + 1) +
+         bstCost(node.right, depth + 1);
+}
+
+/** Catalan number C(n) = C(2n,n)/(n+1) */
+function catalanNumber(n) {
+  let r = 1;
+  for (let i = 0; i < n; i++) r = r * 2 * (2 * i + 1) / (i + 2);
+  return Math.round(r);
+}
+
+/**
+ * Render a BST tree into an SVG element using in-order layout.
+ */
+function renderBST(svgId, tree, W, H, nodeColor) {
+  const svg = document.getElementById(svgId);
+  if (!svg || !tree) return;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = '';
+
+  const counter = { v: 0 };
+  assignPos(tree, 0, W, n, counter);
+  drawEdges(svg, tree);
+  drawNodes(svg, tree, nodeColor);
+}
+
+function countNodes(nd) {
+  return nd ? 1 + countNodes(nd.left) + countNodes(nd.right) : 0;
+}
+
+function drawEdges(svg, nd) {
+  if (!nd) return;
+  if (nd.left)  svg.appendChild(svgEl('line', { x1:nd.x, y1:nd.y, x2:nd.left.x,  y2:nd.left.y,  stroke:'#30363d', 'stroke-width':1.5 }));
+  if (nd.right) svg.appendChild(svgEl('line', { x1:nd.x, y1:nd.y, x2:nd.right.x, y2:nd.right.y, stroke:'#30363d', 'stroke-width':1.5 }));
+  drawEdges(svg, nd.left);
+  drawEdges(svg, nd.right);
+}
+
+function drawNodes(svg, nd, color) {
+  if (!nd) return;
+
+  // Circle
+  const circle = svgEl('circle', {
+    cx: nd.x, cy: nd.y, r: 20,
+    fill: '#161b22', stroke: color, 'stroke-width': 2
+  });
+
+  // Key label
+  const keyTxt = svgEl('text', {
+    x: nd.x, y: nd.y,
+    'text-anchor': 'middle', 'dominant-baseline': 'middle',
+    fill: color, 'font-size': 12,
+    'font-family': 'Courier New, monospace', 'font-weight': 700
+  });
+  keyTxt.textContent = nd.key;
+
+  // Probability label below node
+  const probTxt = svgEl('text', {
+    x: nd.x, y: nd.y + 30,
+    'text-anchor': 'middle',
+    fill: '#8b949e', 'font-size': 9,
+    'font-family': 'Courier New, monospace'
+  });
+  probTxt.textContent = nd.prob.toFixed(2);
+
+  svg.appendChild(circle);
+  svg.appendChild(keyTxt);
+  svg.appendChild(probTxt);
+
+  drawNodes(svg, nd.left,  color);
+  drawNodes(svg, nd.right, color);
+}
+
+/** Helper to create SVG elements with attributes */
+function svgEl(tag, attrs) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+/* ════════════════════════════════════════════════════════════
+   12. HISTORY TABLE
+════════════════════════════════════════════════════════════════ */
+function addHistory(idx, s) {
+  const tbody = document.getElementById('history-body');
+  const MAX   = 30;
+
+  // Keep at most MAX rows
+  while (tbody.rows.length >= MAX) tbody.deleteRow(0);
+
+  // Deactivate previous current row
+  tbody.querySelectorAll('tr.hist-current').forEach(r => r.classList.remove('hist-current'));
+
+  const tr = document.createElement('tr');
+  tr.className = 'hist-current';
+  tr.innerHTML =
+    `<td>${idx}</td>` +
+    `<td>${s.i  ?? '—'}</td>` +
+    `<td>${s.j  ?? '—'}</td>` +
+    `<td>${s.r  ?? '—'}</td>` +
+    `<td>${s.cost != null ? s.cost.toFixed(3) : s.t != null ? s.t.toFixed(3) : '—'}</td>` +
+    `<td>${s.type}</td>`;
+
+  // Click to jump back to this step
+  tr.addEventListener('click', () => jumpToStep(idx));
+  tbody.appendChild(tr);
+
+  // Auto-scroll to bottom
+  tbody.parentElement.scrollTop = tbody.parentElement.scrollHeight;
+}
+
+/**
+ * Re-run the animation from scratch up to step `target`.
+ * Rebuilds tables and replays steps silently.
+ */
+function jumpToStep(target) {
+  resetState();
+  buildSteps();
+  for (let i = 0; i < target && i < steps.length; i++) {
+    applyStep(steps[i]);
+    stepIdx = i + 1;
+  }
+  document.getElementById('step-counter').textContent = `Step ${stepIdx} / ${steps.length}`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   13. UI HELPERS
+════════════════════════════════════════════════════════════════ */
+const STATUS_MAP = {
+  idle:     'status--idle',
+  ready:    'status--ready',
+  playing:  'status--playing',
+  stepping: 'status--stepping',
+  paused:   'status--paused',
+  done:     'status--done'
+};
+const STATUS_DOTS = {
+  idle:     '○',
+  ready:    '●',
+  playing:  '▶',
+  stepping: '▶|',
+  paused:   '⏸',
+  done:     '✓'
+};
+const STATUS_HINTS = {
+  idle:     'Load an input or select a preset to begin',
+  ready:    'Steps built — press Play or Step to begin',
+  playing:  'Animation running — press Pause to stop',
+  stepping: 'Stepping — press Play to animate or Step to advance',
+  paused:   'Paused — press Play to continue or Step to advance',
+  done:     'Complete — check Comparison tab for results'
+};
+
+function setStatus(s) {
+  const el   = document.getElementById('status-badge');
+  const hint = document.getElementById('status-hint');
+  el.className   = 'status-badge ' + (STATUS_MAP[s] || STATUS_MAP.idle);
+  el.textContent = (STATUS_DOTS[s] || '○') + ' ' + s.toUpperCase();
+  if (hint) hint.textContent = STATUS_HINTS[s] || '';
+}
+
+function switchVizTab(paneId, btn) {
+  document.querySelectorAll('.viz-pane').forEach(p => p.classList.remove('viz-pane--active'));
+  document.querySelectorAll('.viz-tab').forEach(t => t.classList.remove('viz-tab--active'));
+  document.getElementById(paneId).classList.add('viz-pane--active');
+  btn.classList.add('viz-tab--active');
+}
+
+/** Reset only the running animation state (keep input/tables) */
+function resetState() {
+  stopAnim();
+  steps    = [];
+  stepIdx  = 0;
+  e = []; w = []; root = []; animRoot = [];
+
+  document.getElementById('stat-comp').textContent  = '0';
+  document.getElementById('stat-cells').textContent = '0';
+  document.getElementById('stat-cost').textContent  = '—';
+  document.getElementById('history-body').innerHTML = '';
+  document.getElementById('step-counter').textContent = 'Step — / —';
+  document.getElementById('explanation').innerHTML  =
+    'Steps built. Press <strong>Play</strong> or <strong>Step</strong>.';
+
+  // Clear table wrappers
+  ['cost-table-wrap','weight-table-wrap','root-table-wrap'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  });
+
+  // Clear SVGs
+  ['bst-svg','bal-svg','greed-svg','live-bst-svg'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  });
+  const ph = document.getElementById('live-bst-placeholder');
+  if (ph) ph.classList.remove('hidden');
+
+  // Clear comparison values
+  ['cmp-opt','cmp-bal','cmp-greed','cat-num','dp-ops'].forEach(id => {
+    document.getElementById(id).textContent = '—';
+  });
+
+  // Clear winner card
+  document.querySelectorAll('.cmp-badge').forEach(el => el.remove());
+  document.querySelectorAll('.cmp-card').forEach(c => c.classList.remove('winner'));
+
+  // Clear pseudocode highlights
+  document.querySelectorAll('.pseudo-line-i').forEach(el => el.classList.remove('active'));
+}
+
+/** Full reset including disabling buttons */
+function resetAll() {
+  resetState();
+  setStatus('idle');
+  document.getElementById('btn-step').disabled  = true;
+  document.getElementById('btn-play').disabled  = true;
+  document.getElementById('btn-pause').disabled = true;
+  document.getElementById('step-counter').textContent = 'Step — / —';
+}
+
+/* ════════════════════════════════════════════════════════════
+   14. UI HELPERS — lecture toggle, part selector
+════════════════════════════════════════════════════════════════ */
+
+let lectureOpen = true;
+
+function toggleLecture() {
+  lectureOpen = !lectureOpen;
+  const body  = document.getElementById('lectureBody');
+  const icon  = document.getElementById('lectureToggleIcon');
+  const label = document.getElementById('lectureToggleLabel');
+  if (lectureOpen) {
+    // Expand: set to scrollHeight then remove constraint so it grows with content
+    body.style.maxHeight = body.scrollHeight + 'px';
+    body.style.opacity   = '1';
+    icon.textContent  = '▲';
+    label.textContent = 'Hide Educational Content';
+    // After transition, remove max-height cap so tabs can change content freely
+    setTimeout(() => { body.style.maxHeight = 'none'; }, 420);
+  } else {
+    // Collapse: first pin current height, then animate to 0
+    body.style.maxHeight = body.scrollHeight + 'px';
+    requestAnimationFrame(() => {
+      body.style.maxHeight = '0px';
+      body.style.opacity   = '0';
+    });
+    icon.textContent  = '▼';
+    label.textContent = 'Show Educational Content';
+  }
+}
+
+// Initialize lecture body — set max-height to none so it's fully visible by default
+window.addEventListener('load', () => {
+  const body = document.getElementById('lectureBody');
+  if (body) {
+    body.style.maxHeight = 'none';
+    body.style.opacity   = '1';
+  }
+});
+
+/* ════════════════════════════════════════════════════════════
+   15. STARTUP
+════════════════════════════════════════════════════════════════ */
+initPseudocode();
+// Start in true IDLE — user must click a preset or load input
+setStatus('idle');
+document.getElementById('btn-step').disabled  = true;
+document.getElementById('btn-play').disabled  = true;
+document.getElementById('btn-pause').disabled = true;
+
+</script>
+</body>
+</html>
